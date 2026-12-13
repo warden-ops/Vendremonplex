@@ -37,7 +37,7 @@
       "Mode investisseur : flux, TRI, VAN et projection",
       "Comparaison APH Select, SCHL standard et conventionnel",
       "Loyers actuels et loyers potentiels",
-      "Lecture d'une fiche Centris ou PMML"
+      "Lecture d'une fiche immobilière"
     ],
     "provider": {
       "@type": "Organization",
@@ -141,7 +141,7 @@
     }
   }
   </script>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://leads.devis-expert.ca; object-src 'none'; base-uri 'none'; form-action 'self' https://leads.devis-expert.ca">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://link.msgsndr.com; img-src 'self' data:; font-src 'self'; connect-src 'self' https://leads.devis-expert.ca; frame-src https://api.leadconnectorhq.com; object-src 'none'; base-uri 'none'; form-action 'self' https://leads.devis-expert.ca">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23030B1E'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='Arial' fill='%23E11B22'%3EP%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="evaluation-bloc.css">
 </head>
@@ -155,26 +155,27 @@
         <span class="marque-nom">Vendremon<span class="marque-accent">plex</span>.com</span>
         <span class="marque-equipe">Équipe Chiasson De Francesco</span>
       </a>
-      <nav class="nav" aria-label="Navigation">
+      <nav id="nav-principale" class="nav" aria-label="Navigation">
         <a href="index.html#expertise">Notre approche</a>
         <a href="index.html#temoignages">Avis</a>
-        <a href="evaluation-bloc.html" aria-current="page">Estimation indicative</a>
+        <a class="nav-calc" href="evaluation-bloc.html" aria-current="page">Calculateur de plex</a>
         <a href="/immobilier-commercial-sherbrooke/">Immobilier commercial</a>
-        <a class="nav-tel" href="tel:+18199194631">819-919-4631</a>
       </nav>
+      <div class="entete-actions">
+        <a class="nav-tel" href="tel:+18199194631">819-919-4631</a>
+        <button type="button" class="nav-burger" aria-expanded="false" aria-controls="nav-principale" aria-label="Ouvrir le menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </header>
 
   <main id="contenu">
-    <div class="bandeau" role="note">
-      <p><strong>Estimation indicative, pas une évaluation agréée ni un avis écrit de prix d'un courtier.</strong> Cet outil donne une fourchette à partir des données que vous saisissez et d'hypothèses modifiables. Ce n'est ni une évaluation par un évaluateur agréé, ni un avis de valeur marchande écrit par un courtier. Un courtier de l'Équipe Chiasson De Francesco peut la valider avec vous à partir des baux, des comptes de taxes, des états financiers et de ventes comparables vérifiées.</p>
-    </div>
-
     <div class="intro">
       <p class="surtitre">Équipe Chiasson De Francesco · RE/MAX D'ABORD</p>
-      <h1>Estimation indicative de la valeur d'un plex ou d'un immeuble à revenus</h1>
-      <p class="fournisseur">Outil présenté par l'Équipe Chiasson De Francesco, <a href="https://chiassondefrancesco.ca/regions-desservies.html">courtiers immobiliers à Sherbrooke et en Estrie</a>. Le même dossier sert au mode vendeur et au mode investisseur.</p>
-      <p class="transition">Le calcul se fait dans votre navigateur. Une analyse enregistrée reste sur cet appareil. Vos coordonnées ne partent que si vous le demandez, avec votre consentement.</p>
+      <h1>Calculateur de plex</h1>
+      <p class="chapo">Fourchette indicative, revenu net et financement, à partir des chiffres que vous saisissez.</p>
+      <p class="note-indicative">Estimation indicative. Ce n'est pas un avis de valeur marchande ni une évaluation agréée.</p>
     </div>
 
     <noscript>
@@ -238,36 +239,34 @@
       <h2>Faire relire cette analyse</h2>
       <p>Pourquoi la faire relire? Parce que les baux, les comptes de taxes et les ventes comparables changent la lecture d'un calcul fait à partir de saisies.</p>
       <p>Un courtier de l'Équipe Chiasson De Francesco peut vérifier avec vous ce qui tient dans les chiffres, puis vous dire quelles pièces manquent au dossier. Vous pouvez aussi appeler directement. Rien ne vous oblige à poursuivre.</p>
-      <form id="formulaire-lead" class="formulaire-lead pas-imprimer" novalidate>
-        <div class="pot-miel" aria-hidden="true">
-          <label for="hp">Site web</label>
-          <input id="hp" name="hp" type="text" tabindex="-1" autocomplete="off">
+      <div class="copie-resume pas-imprimer">
+        <button type="button" class="bouton" id="btn-copier-resume">Copier le résumé de mon analyse</button>
+        <p class="aide">Vous pouvez coller ce résumé dans le formulaire si vous voulez que nous relisions vos chiffres exacts.</p>
+        <p id="copie-resume-etat" class="aide" role="status"></p>
+      </div>
+      <div class="formulaire-lead ghl-cadre pas-imprimer">
+        <div class="cdf-form-embed">
+          <iframe
+            class="cdf-form-iframe"
+            id="inline-aPBFp2Ved0if0rWkUWTx-calculateur"
+            src="https://api.leadconnectorhq.com/widget/form/aPBFp2Ved0if0rWkUWTx"
+            title="Formulaire de contact de l'Équipe Chiasson De Francesco"
+            data-layout="{'id':'INLINE'}"
+            data-trigger-type="alwaysShow"
+            data-trigger-value=""
+            data-activation-type="alwaysActivated"
+            data-activation-value=""
+            data-deactivation-type="neverDeactivate"
+            data-deactivation-value=""
+            data-form-name="Lead form Site: CDF"
+            data-height="460"
+            data-layout-iframe-id="inline-aPBFp2Ved0if0rWkUWTx-calculateur"
+            data-form-id="aPBFp2Ved0if0rWkUWTx"
+          ></iframe>
         </div>
-        <div class="grille cols-2">
-          <div class="champ">
-            <label for="lead-prenom">Prénom</label>
-            <input id="lead-prenom" name="prenom" type="text" autocomplete="given-name" maxlength="60" required>
-          </div>
-          <div class="champ">
-            <label for="lead-nom">Nom</label>
-            <input id="lead-nom" name="nom" type="text" autocomplete="family-name" maxlength="80" required>
-          </div>
-          <div class="champ">
-            <label for="lead-telephone">Téléphone</label>
-            <input id="lead-telephone" name="telephone" type="tel" autocomplete="tel" maxlength="25">
-          </div>
-          <div class="champ">
-            <label for="lead-courriel">Courriel</label>
-            <input id="lead-courriel" name="courriel" type="email" autocomplete="email" maxlength="120">
-          </div>
-        </div>
-        <label class="case" for="consentement">
-          <input type="checkbox" id="consentement" name="consentement" value="oui">
-          <span>J'accepte que l'Équipe Chiasson De Francesco utilise ces renseignements pour me recontacter au sujet de cette analyse. Je peux retirer ce consentement en écrivant à info@vendremonplex.com. <a href="index.html#wealthLeadForm">Écrire depuis la page d'accueil</a>.</span>
-        </label>
-        <button type="submit" class="bouton">Envoyer l'analyse pour relecture</button>
-        <p id="lead-message" role="status"></p>
-      </form>
+        <p id="ghl-repli-calculateur" class="ghl-repli" hidden>Le formulaire ne s'affiche pas. Appelez le <a href="tel:+18199194631">819-919-4631</a> ou écrivez à <a href="mailto:info@vendremonplex.com">info@vendremonplex.com</a>.</p>
+        <noscript><p>Si le formulaire ne s'affiche pas, appelez le <a href="tel:+18199194631">819-919-4631</a> ou écrivez à <a href="mailto:info@vendremonplex.com">info@vendremonplex.com</a>.</p></noscript>
+      </div>
       <p class="aide">Le résultat se lit avec le <a href="https://chiassondefrancesco.ca/plex-sherbrooke.html">dossier de vente d'un plex à Sherbrooke</a>. Un immeuble commercial ou mixte se prépare avec le <a href="/immobilier-commercial-sherbrooke/">courtier immobilier commercial à Sherbrooke</a>.</p>
       <p class="aide"><a href="tel:+18199194631">819-919-4631</a> · <a href="mailto:info@vendremonplex.com">info@vendremonplex.com</a></p>
     </section>
@@ -308,6 +307,7 @@
     <p class="pied-note">Estimation indicative. Ce n'est pas une évaluation agréée ni un avis de valeur marchande. Les grilles de zonage se vérifient auprès de la municipalité.</p>
   </footer>
 
+  <script src="https://link.msgsndr.com/js/form_embed.js"></script>
   <script type="module" src="evaluation-bloc.ui.js"></script>
 </body>
 </html>

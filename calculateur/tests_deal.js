@@ -11,6 +11,7 @@ import {
   decoderEtat,
   construireLeadCalculateur,
   envoyerLeadCalculateur,
+  formaterResumeAnalyse,
   primeEffective,
   PROGRAMMES,
   LEAD_ENDPOINT,
@@ -49,7 +50,7 @@ Bâtiment : 380 000 $
 `;
 
 const FICHE_EN = `
-PMML listing via DuProprio
+Residential listing
 Triplex for sale in Magog
 Asking price: $549,000
 Gross annual revenue: $42,600
@@ -86,7 +87,7 @@ await t("fiche française Centris : prix, quadruplex, loyers, taxes, énergie, S
   assert.ok(f.resume.includes("Prix demandé"));
 });
 
-await t("fiche anglaise PMML / DuProprio : prix, triplex, Magog, revenus et dépenses", () => {
+await t("fiche anglaise : prix, triplex, Magog, revenus et dépenses", () => {
   const f = parseListing(FICHE_EN);
   assert.equal(f.champs.prixDemande, 549000);
   assert.equal(f.champs.nbUnites, 3);
@@ -404,6 +405,60 @@ await t("evaluation-bloc.html : JSON-LD valide, CSP, canonique et FAQ visibles",
     assert.doesNotMatch(src, /\b(meilleur|garantir|maximiser|optimis\w*|experts?|spécialistes?|expertise|solide|sans stress ni surprise)\b/i);
     assert.doesNotMatch(src, /Pierre-Luc Giroux/);
   }
+  assert.match(html, /frame-src https:\/\/api\.leadconnectorhq\.com/);
+  assert.match(html, /script-src 'self' https:\/\/link\.msgsndr\.com/);
+  assert.match(html, /api\.leadconnectorhq\.com\/widget\/form\/aPBFp2Ved0if0rWkUWTx/);
+  assert.match(html, /link\.msgsndr\.com\/js\/form_embed\.js/);
+  assert.match(html, /Copier le résumé de mon analyse/);
+  assert.match(html, /Calculateur de plex/);
+  assert.match(html, /819-919-4631/);
+  assert.match(html, /info@vendremonplex\.com/);
+  assert.doesNotMatch(html, /id="formulaire-lead"/);
+  assert.doesNotMatch(html, /PMML|DuProprio/i);
+  assert.doesNotMatch(ui, /PMML|DuProprio/i);
+  assert.doesNotMatch(css, /PMML|DuProprio/i);
+});
+
+await t("résumé d'analyse : texte collable, mode vendeur et investisseur", () => {
+  const r = calculerDeal(exempleParId("4plex-sherbrooke"));
+  const texte = formaterResumeAnalyse(r, "vendeur");
+  assert.match(texte, /Mode : Vendeur/);
+  assert.match(texte, /4 logements/);
+  assert.match(texte, /4 ½/);
+  assert.match(texte, /5 ½/);
+  assert.match(texte, /Revenus bruts/);
+  assert.match(texte, /Dépenses/);
+  assert.match(texte, /\nRNE :/);
+  assert.match(texte, /TGA :/);
+  assert.match(texte, /MRB :/);
+  assert.match(texte, /MRN :/);
+  assert.match(texte, /Scénario de financement/);
+  assert.match(texte, /Produit net/);
+  assert.match(texte, /avis de valeur marchande/);
+  assert.match(texte, /évaluation agréée/);
+  assert.match(texte, /Équipe Chiasson De Francesco/);
+  assert.match(texte, /RE\/MAX D'ABORD/);
+  assert.doesNotMatch(texte, /INC\./);
+  assert.match(formaterResumeAnalyse(r, "investisseur"), /Mode : Investisseur/);
+  assert.equal(formaterResumeAnalyse(null, "vendeur"), "");
+  assert.doesNotMatch(texte, /\b(meilleur|garantir|maximiser|optimis\w*|experts?|spécialistes?|expertise|solide|sans stress ni surprise)\b/i);
+});
+
+await t("index.html : iframe GoHighLevel, repli et bouton calculateur, sans simulation", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /frame-src https:\/\/api\.leadconnectorhq\.com/);
+  assert.match(html, /script-src 'self' 'unsafe-inline' 'unsafe-eval' https:\/\/cdn\.tailwindcss\.com https:\/\/link\.msgsndr\.com/);
+  assert.match(html, /id="inline-aPBFp2Ved0if0rWkUWTx-accueil"/);
+  assert.match(html, /id="wealthLeadForm"/);
+  assert.match(html, /819-919-4631/);
+  assert.match(html, /info@vendremonplex\.com/);
+  assert.match(html, /Calculateur de plex/);
+  assert.match(html, /avis de valeur marchande/);
+  assert.match(html, /évaluation agréée/);
+  assert.doesNotMatch(html, /Dossier transmis en toute sécurité/);
+  assert.doesNotMatch(html, /addEventListener\('submit'/);
+  assert.doesNotMatch(html, /PMML|DuProprio/i);
+  assert.doesNotMatch(html, /RE\/MAX D'ABORD INC/);
 });
 
 if (ko) {

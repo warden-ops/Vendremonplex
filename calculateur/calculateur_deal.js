@@ -898,7 +898,7 @@ export function calculerDeal(brut) {
   };
 }
 
-// ───────────────────────────── Fiche Centris / PMML / DuProprio ─────────────────────────────
+// ───────────────────────────── Fiche immobilière (français ou anglais) ─────────────────────────────
 
 function normNom(s) {
   return String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -1153,6 +1153,65 @@ export function lireUtm(search) {
     content: pick("utm_content"),
     term: pick("utm_term"),
   };
+}
+
+function montantCad(v) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(Math.round(Number(v)));
+}
+
+function ratioFois(v) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return `${new Intl.NumberFormat("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v))} ×`;
+}
+
+function pourcentRatio(v) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return new Intl.NumberFormat("fr-CA", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(Number(v));
+}
+
+function nombreFr(v, digits = 1) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return new Intl.NumberFormat("fr-CA", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(v));
+}
+
+function libelleLogements(unites, nb) {
+  const total = Number.isFinite(nb) ? nb : (unites || []).reduce((a, u) => a + (Number(u.nombre) || 0), 0);
+  const details = (unites || [])
+    .filter((u) => (Number(u.nombre) || 0) > 0)
+    .map((u) => `${u.nombre} × ${String(u.type || "logement").trim() || "logement"}`);
+  const mot = total > 1 ? "logements" : "logement";
+  return `${total} ${mot}${details.length ? ` (${details.join(", ")})` : ""}`;
+}
+
+export function formaterResumeAnalyse(analyse, mode) {
+  if (!analyse || !analyse.entrees) return "";
+  const e = analyse.entrees;
+  const k = analyse.kpis || {};
+  const fin = analyse.acquisition && analyse.acquisition.financement;
+  const modeLib = mode === "vendeur" ? "Vendeur" : "Investisseur";
+  const financement = fin
+    ? `${fin.nom}, prêt de ${montantCad(fin.lb)}, taux ${nombreFr(e.taux, 2)} %, amortissement ${nombreFr(fin.amort, 0)} ans, versement ${montantCad(fin.versementMensuel)} par mois`
+    : "non disponible";
+  return [
+    "Résumé d'analyse — vendremonplex.com",
+    "Équipe Chiasson De Francesco · RE/MAX D'ABORD",
+    "",
+    `Mode : ${modeLib}`,
+    `Logements : ${libelleLogements(e.unites, analyse.nb)}`,
+    `Prix : ${montantCad(e.prix)}`,
+    `Valeur estimée : ${montantCad(analyse.valeur && analyse.valeur.fourchette ? analyse.valeur.fourchette.central : null)}`,
+    `Revenus bruts : ${montantCad(analyse.an1Eco && analyse.an1Eco.rbp)}`,
+    `Dépenses : ${montantCad(analyse.an1Eco && analyse.an1Eco.dep)}`,
+    `RNE : ${montantCad(analyse.an1Eco && analyse.an1Eco.rne)}`,
+    `TGA : ${pourcentRatio(k.tga)}`,
+    `MRB : ${ratioFois(k.mrb)}`,
+    `MRN : ${ratioFois(k.mrn)}`,
+    `Scénario de financement : ${financement}`,
+    `Produit net : ${montantCad(analyse.vendeur && analyse.vendeur.produitNet)}`,
+    "",
+    "Estimation indicative produite dans le navigateur. Ce n'est pas un avis de valeur marchande ni une évaluation agréée.",
+  ].join("\n");
 }
 
 export function construireLeadCalculateur(saisie = {}, analyse, meta = {}) {
