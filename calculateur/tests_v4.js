@@ -8,8 +8,10 @@ import {
   doitMarquer,
   droitsParTranches,
   listerProgrammes,
+  tableauPlafondsCinq,
   tauxTaxePrime,
 } from "./financement_v4.js";
+import { exempleParId } from "./calculateur_deal.js";
 
 const params = JSON.parse(readFileSync(new URL("../data/parametres_financement.json", import.meta.url), "utf8"));
 const proche = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b} (tol ${tol})`);
@@ -120,5 +122,75 @@ const liste = listerProgrammes({ nombreLogements: 6, occupant: false, prix: 9000
 assert.ok(liste.some((p) => p.id === "aph50" && p.admissible));
 assert.ok(liste.some((p) => p.id === "prives-cinq" && p.admissible === false));
 assert.equal(liste.some((p) => p.id === "sagen-locatif"), false);
+
+proche(calculerDmi(1050000, "magog", "2027-06-01", params).montant, 17065, 0.01);
+
+const e6 = exempleParId("6plex-estrie");
+assert.equal(e6.municipalite, "Magog");
+assert.equal(e6.inoc, 2.5);
+assert.equal(e6.unites[0].actuel, 1011);
+assert.equal(e6.unites[1].actuel, 1376);
+assert.equal(e6.prix, 1050000);
+const fixes = e6.taxesMun + e6.taxesScol + e6.assur + e6.energie + e6.entretien + e6.reserve + e6.autres;
+const dossierMagog = {
+  prix: e6.prix,
+  nombreLogements: 6,
+  loyersMensuels: 1011 * 4 + 1376 * 2,
+  autresRev: 0,
+  inocPct: e6.inoc,
+  depensesFixes: fixes,
+  gestionPct: e6.gestion,
+  tauxPct: e6.tauxAssure,
+  tauxAssurePct: e6.tauxAssure,
+  tauxConventionnelPct: e6.tauxConventionnel,
+  horizon: 5,
+  tauPct: e6.croissLoyers,
+  gammaPct: e6.croissDep,
+  plusValuePct: 2,
+  fraisVentePct: 5,
+  dateCloture: e6.dateCloture,
+  ville: "magog",
+  role: 0,
+  facteur: 1,
+  notaire: e6.notaire,
+  inspection: e6.inspection,
+  evaluation: e6.evaluation,
+  fraisPreteur: 0,
+  fraisDemandeFinances: false,
+  occupant: false,
+  premierAcheteur: false,
+  constructionNeuve: false,
+  termeAns: 5,
+};
+const attendu = {
+  "conv-cinq": [606076, 467989, 8744],
+  "schl-standard": [840000, 239238, 4851],
+  "aph50": [840000, 238811, 5082],
+  "aph70": [875282, 204118, 4769],
+  "aph100": [902837, 176636, 4769],
+};
+const table = tableauPlafondsCinq(dossierMagog, params);
+for (const ligne of table) {
+  assert.equal(ligne.resultat.ok, true, ligne.resultat.raison);
+  const [pb, mft, ft] = attendu[ligne.id];
+  proche(ligne.resultat.financement.pb, pb, 5);
+  proche(ligne.resultat.mft.total, mft, 5);
+  proche(ligne.resultat.an1.ft, ft, 5);
+  assert.equal(ligne.resultat.contraintParRcd, true);
+}
+// Le cas type d'origine (loyers bas, inoccupation 3,8 %, RNE 43 429 $, prêt 75 % à 5,34 % sur 25 ans, sans prime)
+// donne un RCD d'environ 0,76 avec la capitalisation semestrielle de la spec, et non 0,73.
+// 0,73 supposerait un service de la dette plus élevé (prime ou frais ajoutés au prêt, ou un autre taux).
+{
+  const rbp = (940 * 4 + 1217 * 2) * 12;
+  const rne = rbp * (1 - 0.038) - 28075;
+  const i = (1 + 0.0534 / 2) ** (1 / 6) - 1;
+  const n = 300;
+  const capital = 1050000 * 0.75;
+  const versement = capital * i / (1 - (1 + i) ** (-n));
+  const rcd = rne / (versement * 12);
+  proche(rcd, 0.76, 0.01);
+  assert.ok(Math.abs(rcd - 0.73) > 0.02);
+}
 
 console.log("tests_v4 : ok");

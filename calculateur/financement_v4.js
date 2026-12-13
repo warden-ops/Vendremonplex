@@ -99,6 +99,10 @@ export function baremeDmi(ville, dateISO, params) {
     const feuille = y2027 ? d.montreal_2027 : d.montreal_2026;
     return { tranches: feuille.valeur, statut: feuille.statut, nom: y2027 ? "Montréal 2027" : "Montréal 2026", date: feuille.date_consultee, avertissement: "" };
   }
+  if (id === "magog") {
+    const feuille = y2027 ? d.magog_2027 : d.magog_2026;
+    return { tranches: feuille.valeur, statut: feuille.statut, nom: y2027 ? "Magog 2027" : "Magog 2026", date: feuille.date_consultee, avertissement: feuille.note || "" };
+  }
   const feuille = y2027 ? d.provincial_2027 : d.provincial_2026;
   return {
     tranches: feuille.valeur,
@@ -463,6 +467,29 @@ function hypotheses(ctx, programme, dmi, taxe, primeInfo, params) {
     { libelle: "Référence d'inoccupation, RMR de Sherbrooke, oct. 2026", valeur: `${inoc.valeur} %`, statut: inoc.statut },
     { libelle: "Paramètres", valeur: params.meta.date_consultee, statut: "Confirmé" },
   ];
+}
+
+const PLAFONDS_CINQ = [
+  { id: "conv-cinq", amort: 25, conventionnel: true },
+  { id: "schl-standard", amort: 40, conventionnel: false },
+  { id: "aph50", amort: 40, conventionnel: false },
+  { id: "aph70", amort: 45, conventionnel: false },
+  { id: "aph100", amort: 50, conventionnel: false },
+];
+
+export function tableauPlafondsCinq(ctx, params) {
+  const tauxAssure = ctx.tauxAssurePct ?? ctx.tauxPct;
+  const tauxConv = ctx.tauxConventionnelPct ?? ctx.tauxPct;
+  return PLAFONDS_CINQ.map((spec) => {
+    const resultat = calculerInvestisseur({
+      ...ctx,
+      programmeId: spec.id,
+      amortAns: spec.amort,
+      tauxPct: spec.conventionnel ? tauxConv : tauxAssure,
+      misePct: null,
+    }, params);
+    return { ...spec, tauxPct: spec.conventionnel ? tauxConv : tauxAssure, resultat };
+  });
 }
 
 export function dossierDepuisExemple() {

@@ -17,7 +17,7 @@ import {
   graphiqueEquite,
   graphiqueFourchette,
 } from "./calculateur/calculateur_deal.js";
-import { calculerInvestisseur, listerProgrammes, mentionStatut, DATE_PARAMETRES } from "./calculateur/financement_v4.js";
+import { calculerInvestisseur, listerProgrammes, mentionStatut, tableauPlafondsCinq, DATE_PARAMETRES } from "./calculateur/financement_v4.js";
 
 const CLE_STOCK = "vendremonplex.analyses.v1";
 const argent = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
@@ -99,7 +99,7 @@ function squelette() {
       </div>
       <div class="presets" role="group" aria-label="Exemples">
         <button type="button" id="btn-ex-4">4plex Sherbrooke</button>
-        <button type="button" id="btn-ex-6">6plex Estrie</button>
+        <button type="button" id="btn-ex-6">6 logements Magog</button>
         <button type="button" id="btn-reset">Réinitialiser</button>
       </div>
     </div>
@@ -411,12 +411,31 @@ function ctxInvestisseur() {
     constructionNeuve: Boolean(etat.constructionNeuve),
     termeAns: 5,
     programmeId: etat.programmeV4 || "",
+    tauxAssurePct: etat.tauxAssure === "" || etat.tauxAssure == null ? Number(etat.taux) || 0 : Number(etat.tauxAssure),
+    tauxConventionnelPct: etat.tauxConventionnel === "" || etat.tauxConventionnel == null ? Number(etat.taux) || 0 : Number(etat.tauxConventionnel),
   };
 }
 
 function ligneStatut(texte, statut) {
   const marque = mentionStatut(statut);
   return `${texte}${marque ? ` — ${marque}` : ""}`;
+}
+
+function tableauHtml(ctx) {
+  if (!PARAMS_FIN || ctx.nombreLogements < 5) return "";
+  const lignes = tableauPlafondsCinq(ctx, PARAMS_FIN);
+  const rows = lignes.map((l) => {
+    const r = l.resultat;
+    if (!r.ok) return `<tr><td>${esc(l.id)}</td><td colspan="7">${esc(r.raison || "Non admissible")}</td></tr>`;
+    const rcd = r.financement.rcd == null ? "n.d." : r.financement.rcd.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `<tr><td>${esc(r.programme.nom)}</td><td>${esc(String(l.amort))} ans</td><td>${esc(String(l.tauxPct).replace(".", ","))} %</td><td>${cents.format(r.financement.pb)}</td><td>${cents.format(r.mft.total)}</td><td>${cents.format(r.an1.ft)}</td><td>${rcd}</td><td>${r.contraintParRcd ? "RCD" : "Ratio prêt-valeur"}</td></tr>`;
+  }).join("");
+  return `<h3 id="tableau-programmes">Plafonds par programme</h3>
+    <p class="aide">Prêt le plus élevé permis par le ratio prêt-valeur et par le ratio de couverture. Exemple fictif parmi d'autres au Québec. Taux affiché, à confirmer avec le prêteur. Le conventionnel est estimé.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Programme</th><th>Amort.</th><th>Taux</th><th>Prêt de base</th><th>Mise de fonds totale</th><th>Flux an 1</th><th>RCD</th><th>Contrainte</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
 }
 
 function blocFinancementV4() {
@@ -499,7 +518,8 @@ function blocFinancementV4() {
       </div>
       <p class="aide">${(calc.pointsMorts.occupation || 0) > 1 ? "Le point mort d'occupation dépasse 100 % : le flux reste négatif même si tous les logements sont loués." : "Le point mort d'occupation est la part du revenu brut qui couvre les dépenses fixes et le service de la dette."}</p>
       <h3>Hypothèses</h3>
-      <ul>${hyps}</ul>`;
+      <ul>${hyps}</ul>
+      ${tableauHtml(ctx)}`;
   }
   return `<section class="carte bloc-v4" id="bloc-v4">
     <p class="aide">${esc(TEXTE_DISCLAIMER)}</p>

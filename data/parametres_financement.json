@@ -74,6 +74,23 @@
         "statut": "Confirmé",
         "source_url": "https://montreal.ca/articles/comment-sont-calcules-les-droits-sur-les-mutations-immobilieres-9279",
         "note": "Facteur comparatif 2027 : 1,04."
+      },
+      "magog_2026": {
+        "valeur": [[62900, 0.5], [315000, 1], [500000, 1.5], [750000, 1.5], [1000000, 2.5], [null, 3]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": "https://www.ville.magog.qc.ca/wp-content/uploads/2023/04/2641-2017-O-Relatif-droit-mutation-transferts-excedant-500000-mars-2026.pdf",
+        "note": "Règlement 2641-2017 modifié par 3495-2025 : 1,5 % de 500 000 $ à 750 000 $, 2,5 % de 750 000 $ à 1 000 000 $, 3 % au-delà. Seuils sous 500 000 $ : barème provincial 2026."
+      },
+      "magog_2027": {
+        "valeur": [[64400, 0.5], [322600, 1], [500000, 1.5], [750000, 1.5], [1000000, 2.5], [null, 3]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": [
+          "https://www.ville.magog.qc.ca/wp-content/uploads/2023/04/2641-2017-O-Relatif-droit-mutation-transferts-excedant-500000-mars-2026.pdf",
+          "https://www.quebec.ca/gouvernement/gestion-municipale/finances-fiscalite-municipales/fiscalite/droits-mutations-immobilieres"
+        ],
+        "note": "Taux au-delà de 500 000 $ confirmés par le règlement municipal. Seuils de 64 400 $ et 322 600 $ : indexation provinciale 2027 (Québec.ca). Pour 1 050 000 $ : 17 065 $."
       }
     }
   },
