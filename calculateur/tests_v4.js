@@ -7,6 +7,7 @@ import {
   dossierDepuisExemple,
   doitMarquer,
   droitsParTranches,
+  lecturePanneaux,
   listerProgrammes,
   tableauPlafondsCinq,
   tauxTaxePrime,
@@ -192,5 +193,30 @@ for (const ligne of table) {
   proche(rcd, 0.76, 0.01);
   assert.ok(Math.abs(rcd - 0.73) > 0.02);
 }
+
+const lecture = lecturePanneaux(e6, params);
+assert.equal(lecture.sel.id, "schl-standard");
+proche(lecture.sel.resultat.exploitation.rne, 52462, 1);
+proche(lecture.sel.resultat.exploitation.tga, 0.05, 0.0005);
+proche(lecture.projection[0].cashflow, lecture.sel.resultat.an1.ft, 0.01);
+assert.equal(lecture.projection.length, e6.horizon);
+proche(lecture.indicateurs.rcd, 1.1, 0.02);
+proche(lecture.indicateurs.ft, 4851, 5);
+proche(lecture.indicateurs.ftMensuel, 4851 / 12, 1);
+proche(lecture.indicateurs.tri, 0.0515, 0.004);
+assert.equal(lecture.indicateurs.anneeCashflowPositif, 1);
+assert.ok(Math.abs(lecture.indicateurs.tri - 0.1114) > 0.02);
+const tris = { "conv-cinq": 0.061, "schl-standard": 0.0515, aph50: 0.056, aph70: 0.051, aph100: 0.050 };
+for (const ligne of lecture.table) {
+  const [pb, , ft] = attendu[ligne.id];
+  proche(ligne.resultat.financement.pb, pb, 5);
+  proche(ligne.resultat.an1.ft, ft, 5);
+  proche(ligne.resultat.horizon.tri, tris[ligne.id], 0.004);
+}
+const ui = readFileSync(new URL("../evaluation-bloc.ui.js", import.meta.url), "utf8");
+assert.match(ui, /ind\.rcd/);
+assert.match(ui, /lecture\.table\.map/);
+assert.match(ui, /lecture\.projection/);
+assert.doesNotMatch(ui, /\b(meilleur|garantir|maximiser|optimis\w*|experts?|spécialistes?|expertise|solide)\b/i);
 
 console.log("tests_v4 : ok");

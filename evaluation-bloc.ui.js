@@ -17,7 +17,7 @@ import {
   graphiqueEquite,
   graphiqueFourchette,
 } from "./calculateur/calculateur_deal.js";
-import { calculerInvestisseur, listerProgrammes, mentionStatut, tableauPlafondsCinq, DATE_PARAMETRES } from "./calculateur/financement_v4.js";
+import { calculerInvestisseur, ctxDepuisEtat, lecturePanneaux, listerProgrammes, mentionStatut, tableauPlafondsCinq, DATE_PARAMETRES } from "./calculateur/financement_v4.js";
 
 const CLE_STOCK = "vendremonplex.analyses.v1";
 const argent = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
@@ -303,18 +303,26 @@ function syncGlissieres() {
   if (document.activeElement !== inputR) inputR.value = String(annuel);
 }
 
+function lectureCourante() {
+  if (!PARAMS_FIN || PARAMS_FIN === false) return null;
+  return lecturePanneaux(etat, PARAMS_FIN);
+}
+
 function peindreBande(r) {
   const hote = $("bande-kpi");
   if (!hote) return;
   const vendeur = mode === "vendeur";
-  const flux = r.kpis.cashflowAnnuel;
+  const lecture = vendeur ? null : lectureCourante();
+  const flux = lecture?.sel?.resultat?.an1?.ft ?? r.kpis.cashflowAnnuel;
+  const rne = lecture?.sel?.resultat?.exploitation?.rne ?? r.an1Eco.rne;
+  const tga = lecture?.sel?.resultat?.exploitation?.tga ?? r.kpis.tga;
   const quatrieme = vendeur ? argentDe(r.vendeur.produitNet) : argentDe(flux);
   const libelle = vendeur ? "Produit net" : "Flux annuel";
   const classe = !vendeur && flux > 0 ? " positif" : "";
   hote.innerHTML = `
     <div class="or"><span>Valeur estimée</span><b>${argentDe(r.valeur.fourchette.central)}</b></div>
-    <div><span>RNE</span><b>${argentDe(r.an1Eco.rne)}</b></div>
-    <div><span>TGA</span><b>${pctDe(r.kpis.tga)}</b></div>
+    <div><span>RNE</span><b>${argentDe(rne)}</b></div>
+    <div><span>TGA</span><b>${pctDe(tga)}</b></div>
     <div class="${classe.trim()}"><span>${esc(libelle)}</span><b>${quatrieme}</b></div>`;
 }
 
@@ -378,42 +386,7 @@ function kpi(label, valeur, aideCle, fort = false, extra = "") {
 }
 
 function ctxInvestisseur() {
-  const loyers = etat.unites.reduce((s, u) => s + (Number(u.actuel) || 0) * (Number(u.nombre) || 0), 0);
-  const n = etat.unites.reduce((s, u) => s + (Number(u.nombre) || 0), 0);
-  const fixes = ["taxesMun", "taxesScol", "assur", "energie", "entretien", "reserve", "autres"].reduce((s, k) => s + (Number(etat[k]) || 0), 0);
-  return {
-    prix: Number(etat.prix) || 0,
-    nombreLogements: n,
-    loyersMensuels: loyers,
-    autresRev: Number(etat.autresRev) || 0,
-    inocPct: Number(etat.inoc) || 0,
-    depensesFixes: fixes,
-    gestionPct: Number(etat.gestion) || 0,
-    misePct: Number(etat.misePct),
-    tauxPct: Number(etat.taux) || 0,
-    amortAns: Number(etat.amort) || 25,
-    horizon: Number(etat.horizon) || 10,
-    tauPct: Number(etat.croissLoyers) || 0,
-    gammaPct: Number(etat.croissDep) || 0,
-    plusValuePct: etat.plusValue === "" || etat.plusValue == null ? null : Number(etat.plusValue),
-    fraisVentePct: etat.fraisVentePct === "" || etat.fraisVentePct == null ? 5 : Number(etat.fraisVentePct),
-    dateCloture: etat.dateCloture || "",
-    ville: etat.ville || "sherbrooke",
-    role: (Number(etat.evalTerrain) || 0) + (Number(etat.evalBat) || 0),
-    facteur: Number(etat.facteur) > 0 ? Number(etat.facteur) : 1,
-    notaire: Number(etat.notaire) || 0,
-    inspection: Number(etat.inspection) || 0,
-    evaluation: Number(etat.evaluation) || 0,
-    fraisPreteur: Number(etat.fraisPreteur) || 0,
-    fraisDemandeFinances: etat.fraisDemandeFinances !== false,
-    occupant: etat.unites.some((u) => u.occupe),
-    premierAcheteur: Boolean(etat.premierAcheteur),
-    constructionNeuve: Boolean(etat.constructionNeuve),
-    termeAns: 5,
-    programmeId: etat.programmeV4 || "",
-    tauxAssurePct: etat.tauxAssure === "" || etat.tauxAssure == null ? Number(etat.taux) || 0 : Number(etat.tauxAssure),
-    tauxConventionnelPct: etat.tauxConventionnel === "" || etat.tauxConventionnel == null ? Number(etat.taux) || 0 : Number(etat.tauxConventionnel),
-  };
+  return ctxDepuisEtat(etat);
 }
 
 function ligneStatut(texte, statut) {
@@ -527,7 +500,7 @@ function blocFinancementV4() {
     <div class="champ"><label for="programme-v4">Programme selon les logements et l'occupation</label><div class="saisie"><select id="programme-v4">${options}</select></div></div>
     <div class="grille cols-2">
       <div class="champ"><label for="date-cloture-v4">Date de clôture</label><div class="saisie"><input id="date-cloture-v4" type="date" value="${esc(etat.dateCloture || "")}"></div></div>
-      <div class="champ"><label for="plus-value-v4">Plus-value annuelle (%)</label><div class="saisie"><input id="plus-value-v4" type="text" inputmode="decimal" value="${esc(etat.plusValue || "")}" placeholder="Aucune valeur par défaut"></div><p class="aide">Hypothèse saisie. À confirmer avec le prêteur. Aucune valeur n'est proposée.</p></div>
+      <div class="champ"><label for="plus-value-v4">Plus-value annuelle (%)</label><div class="saisie"><input id="plus-value-v4" type="text" inputmode="decimal" value="${esc(etat.plusValue || "")}" placeholder="Hypothèse à saisir"></div><p class="aide">Hypothèse. À confirmer avec le prêteur.</p></div>
     </div>
     <p class="aide">Sources et date des paramètres : ${esc(DATE_PARAMETRES)}. <button type="button" class="aide-btn" id="btn-sources-v4" aria-expanded="false" aria-controls="sources-v4">i</button></p>
     <p id="sources-v4" class="aide" hidden>Barèmes de la SCHL, de Sagen, de Garantie Canada, de Revenu Québec et des droits de mutation, consultés le ${esc(DATE_PARAMETRES)}. Les valeurs au statut Hypothèse, Déduit ou à confirmer sont marquées dans la liste.</p>
@@ -608,7 +581,40 @@ function peindreResultats(r) {
 
   const k = r.kpis;
   const fin = r.acquisition.financement;
-  const lignesProg = r.programmes.map((p) => `<tr>
+  const lecture = lectureCourante();
+  const selR = lecture?.sel?.resultat;
+  const ind = lecture?.indicateurs;
+  const rcdAff = ind ? ind.rcd : k.rcd;
+  const ftAff = ind ? ind.ft : k.cashflowAnnuel;
+  const triAff = ind ? ind.tri : k.tri;
+  const cocAff = ind ? ind.coc : k.coc;
+  const liqAff = ind ? ind.liquidites : k.liquidites;
+  const enrichAff = ind ? ind.enrichissementAn1 : k.enrichissementAn1;
+  const enrichPctAff = ind ? ind.enrichissementAn1Pct : k.enrichissementAn1Pct;
+  const equiteAff = ind ? ind.equiteHorizon : k.equiteHorizon;
+  const refiAff = ind ? ind.refinancableHorizon : k.refinancableHorizon;
+  const anneePos = ind ? ind.anneeCashflowPositif : k.anneeCashflowPositif;
+  const vanAff = ind ? ind.van : k.van;
+  const mirrAff = ind ? ind.mirr : k.mirr;
+  const horizonAff = ind ? ind.horizon : k.horizon;
+  const nomScenario = ind ? ind.nom : fin.nom;
+  const projection = lecture ? lecture.projection : r.projection;
+  const lignesProg = lecture ? lecture.table.map((l) => {
+    const p = l.resultat;
+    const triTxt = p.horizon.tri == null ? "n.d." : pctDe(p.horizon.tri);
+    return `<tr>
+      <td>${esc(p.programme.nom)}<br><span class="aide">${esc(String(l.amort))} ans · ${esc(String(l.tauxPct).replace(".", ","))} % · à confirmer avec le prêteur</span></td>
+      <td>${cents.format(p.financement.pb)}</td>
+      <td>${cents.format(p.financement.prime)}</td>
+      <td>${cents.format(p.mft.mise)}</td>
+      <td>${cents.format(p.mft.total)}</td>
+      <td>${cents.format(p.financement.versement)}</td>
+      <td>${cents.format(p.an1.ft)}</td>
+      <td>${pctDe(p.an1.coc)}</td>
+      <td>${p.financement.rcd == null ? "n.d." : p.financement.rcd.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>${triTxt}</td>
+    </tr>`;
+  }).join("") : r.programmes.map((p) => `<tr>
     <td>${esc(p.nom)}<br><span class="aide">${pctDe(p.ltvMax)} · ${esc(p.amort)} ans · RCD min. ${String(p.dcrMin).replace(".", ",")}</span></td>
     <td>${argentDe(p.lb)}</td>
     <td>${argentDe(p.prime)}<br><span class="aide">${pctDe(p.tauxPrime)}</span></td>
@@ -618,15 +624,16 @@ function peindreResultats(r) {
     <td>${argentDe(p.cashflowAn1)}</td>
     <td>${pctDe(p.coc)}</td>
     <td>${p.dcr == null ? "n.d." : p.dcr.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+    <td>${pctDe(k.tri)}</td>
   </tr>`).join("");
-  const progTable = r.nb >= 5 ? `
+  const progTable = (lecture || r.nb >= 5) ? `
     <h3>Cinq programmes, côte à côte ${aide("aph")}</h3>
-    <p class="aide">Prêt maximal = le plus petit entre le plafond de prêt-valeur et le prêt que le RCD permet. Même taux saisi (${esc(String(r.entrees.taux).replace(".", ","))} %) pour comparer la structure. Le taux assuré peut différer. À confirmer avec le prêteur. ${r.entrees.normaliser ? "Les dépenses normalisées servent au RNE de souscription." : ""}</p>
+    <p class="aide">Même scénario que les plafonds : le prêt retenu est limité par le ratio de couverture lorsque celui-ci est plus bas que le ratio prêt-valeur. Taux affiché, à confirmer avec le prêteur. Le TRI est celui de l'horizon saisi, avec la plus-value saisie.</p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Programme</th><th>Prêt</th><th>Prime SCHL</th><th>Mise de fonds</th><th>Liquidités</th><th>Versement / mois</th><th>Flux an 1</th><th>Cash-on-cash</th><th>RCD</th></tr></thead>
+      <thead><tr><th>Programme</th><th>Prêt de base</th><th>Prime</th><th>Mise</th><th>Mise de fonds totale</th><th>Versement / mois</th><th>Flux an 1</th><th>Rendement sur mise de fonds</th><th>RCD</th><th>TRI</th></tr></thead>
       <tbody>${lignesProg}</tbody>
     </table></div>` : `<p class="aide">Le tableau APH Select, SCHL standard et conventionnel s'affiche à partir de 5 logements.</p>`;
-  const lignesAns = r.projection.map((an) => `<tr>
+  const lignesAns = projection.map((an) => `<tr>
     <td>${an.annee}</td>
     <td>${argentDe(an.rbp)}</td>
     <td>${argentDe(an.rne)}</td>
@@ -643,30 +650,30 @@ function peindreResultats(r) {
   $("panneau-investisseur").innerHTML = `
     <h2>Mode Investisseur / Acheteur (Analyse de deal)</h2>
     ${blocFinancementV4()}
-    <p class="aide">Scénario des graphiques : ${esc(fin.nom)}. Liquidités à la clôture ${argentDe(r.acquisition.liquidites)}, dont droits de mutation ${argentDe(r.acquisition.dmi.montant)} (${esc(r.acquisition.dmi.nom)}).</p>
+    <p class="aide">Graphiques et projection : ${esc(nomScenario)}. ${selR ? "Même prêt que la ligne de ce programme dans le tableau des plafonds." : `Liquidités à la clôture ${argentDe(r.acquisition.liquidites)}, dont droits de mutation ${argentDe(r.acquisition.dmi.montant)} (${esc(r.acquisition.dmi.nom)}).`}</p>
     <div class="kpis">
-      ${kpi("TGA", pctDe(k.tga), "tga", true)}
+      ${kpi("TGA", pctDe(selR ? selR.exploitation.tga : k.tga), "tga", true)}
       ${kpi("MRB", foisDe(k.mrb), "mrb")}
       ${kpi("MRN", foisDe(k.mrn), "mrn")}
       ${kpi("Prix par logement", argentDe(k.prixParLogement))}
-      ${kpi("RCD", k.rcd == null ? "n.d." : k.rcd.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), "rcd")}
-      ${kpi("Flux mensuel", argentDe(k.cashflowMensuel))}
-      ${kpi("Flux annuel", argentDe(k.cashflowAnnuel), "", false, k.cashflowAnnuel > 0 ? "positif" : "")}
-      ${kpi("Cash-on-cash", pctDe(k.coc), "coc")}
-      ${kpi("Enrichissement An 1", argentDe(k.enrichissementAn1), "enrichissement", true)}
-      ${kpi("Enrichissement An 1 (%)", pctDe(k.enrichissementAn1Pct))}
-      ${kpi("Équité à l'an " + k.horizon, argentDe(k.equiteHorizon))}
-      ${kpi("Montant refinançable", argentDe(k.refinancableHorizon), "refi")}
-      ${kpi("Liquidités requises", argentDe(k.liquidites), "liquidites")}
-      ${kpi("Année de flux positif", k.anneeCashflowPositif ? `An ${k.anneeCashflowPositif}` : "Au-delà de l'horizon")}
-      ${kpi("TRI", pctDe(k.tri), "tri", true)}
-      ${kpi("VAN", argentDe(k.van), "van")}
-      ${kpi("MIRR", pctDe(k.mirr), "mirr")}
+      ${kpi("RCD", rcdAff == null ? "n.d." : rcdAff.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), "rcd")}
+      ${kpi("Flux mensuel", argentDe(ftAff == null ? null : ftAff / 12))}
+      ${kpi("Flux annuel", argentDe(ftAff), "", false, ftAff > 0 ? "positif" : "")}
+      ${kpi("Cash-on-cash", pctDe(cocAff), "coc")}
+      ${kpi("Enrichissement An 1", argentDe(enrichAff), "enrichissement", true)}
+      ${kpi("Enrichissement An 1 (%)", pctDe(enrichPctAff))}
+      ${kpi("Équité à l'an " + horizonAff, argentDe(equiteAff))}
+      ${kpi("Montant refinançable", argentDe(refiAff), "refi")}
+      ${kpi("Liquidités requises", argentDe(liqAff), "liquidites")}
+      ${kpi("Année de flux positif", anneePos ? `An ${anneePos}` : "Au-delà de l'horizon")}
+      ${kpi("TRI", pctDe(triAff), "tri", true)}
+      ${kpi("VAN", argentDe(vanAff), "van")}
+      ${kpi("MIRR", pctDe(mirrAff), "mirr")}
     </div>
     <h3>Flux de trésorerie et enrichissement cumulé</h3>
-    ${graphiqueFlux(r.projection)}
+    ${graphiqueFlux(projection)}
     <h3>Équité créée et montant refinançable</h3>
-    ${graphiqueEquite(r.projection)}
+    ${graphiqueEquite(projection)}
     ${progTable}
     <h3>Projection année par année</h3>
     <div class="table-wrap"><table>
@@ -685,7 +692,7 @@ function annoncer(r) {
   const f = r.valeur.fourchette;
   const texte = mode === "vendeur"
     ? `Mode vendeur. Valeur centrale ${argentDe(f.central)}. Produit net ${argentDe(r.vendeur.produitNet)}. ${r.nb} logements.`
-    : `Mode investisseur. Flux annuel ${argentDe(r.kpis.cashflowAnnuel)}. TRI ${pctDe(r.kpis.tri)}. Liquidités ${argentDe(r.kpis.liquidites)}.`;
+    : `Mode investisseur. Flux annuel ${argentDe(lectureCourante()?.sel?.resultat?.an1?.ft ?? r.kpis.cashflowAnnuel)}. TRI ${pctDe(lectureCourante()?.sel?.resultat?.horizon?.tri ?? r.kpis.tri)}.`;
   $("annonce").textContent = texte;
 }
 

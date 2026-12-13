@@ -1,6 +1,6 @@
 // Mode Investisseur — financement SCHL, Sagen et Garantie Canada (spec 2026-12-13).
 // Les barèmes viennent de data/parametres_financement.json. Aucun taux de prêteur n'est inventé.
-import { triDe } from "./evaluation_bloc_v3.js";
+import { triDe, trimDe, vanDe } from "./evaluation_bloc_v3.js";
 
 export const DATE_PARAMETRES = "2026-12-13";
 
@@ -476,6 +476,120 @@ const PLAFONDS_CINQ = [
   { id: "aph70", amort: 45, conventionnel: false },
   { id: "aph100", amort: 50, conventionnel: false },
 ];
+
+export function projectionAffichee(resultat, prix, plusValuePct, refiLtv = 75) {
+  const a = plusValuePct == null || plusValuePct === "" ? 0 : Number(plusValuePct) / 100;
+  const annees = resultat?.horizon?.annees || [];
+  let fluxCumul = 0;
+  let enrichCumul = 0;
+  let precedente = prix;
+  return annees.map((an) => {
+    const valeur = prix * (1 + a) ** an.annee;
+    const appreciation = valeur - precedente;
+    precedente = valeur;
+    const enrichissement = an.ft + an.principal + appreciation;
+    fluxCumul += an.ft;
+    enrichCumul += enrichissement;
+    return {
+      annee: an.annee,
+      rbp: an.rbp,
+      rne: an.rne,
+      service: an.service,
+      cashflow: an.ft,
+      fluxCumul,
+      principal: an.principal,
+      solde: an.solde,
+      valeur,
+      equite: valeur - an.solde,
+      refinancable: Math.max(0, valeur * (refiLtv / 100) - an.solde),
+      enrichissement,
+      enrichissementCumul: enrichCumul,
+    };
+  });
+}
+
+export function ctxDepuisEtat(e = {}) {
+  const unites = Array.isArray(e.unites) ? e.unites : [];
+  const loyers = unites.reduce((s, u) => s + (Number(u.actuel) || 0) * (Number(u.nombre) || 0), 0);
+  const n = unites.reduce((s, u) => s + (Number(u.nombre) || 0), 0);
+  const fixes = ["taxesMun", "taxesScol", "assur", "energie", "entretien", "reserve", "autres"].reduce((s, k) => s + (Number(e[k]) || 0), 0);
+  const plus = e.plusValue === "" || e.plusValue == null ? null : Number(e.plusValue);
+  return {
+    prix: Number(e.prix) || 0,
+    nombreLogements: n,
+    loyersMensuels: loyers,
+    autresRev: Number(e.autresRev) || 0,
+    inocPct: Number(e.inoc) || 0,
+    depensesFixes: fixes,
+    gestionPct: Number(e.gestion) || 0,
+    misePct: e.misePct == null || e.misePct === "" ? null : Number(e.misePct),
+    tauxPct: Number(e.taux) || 0,
+    amortAns: Number(e.amort) || 25,
+    horizon: Number(e.horizon) || 10,
+    tauPct: Number(e.croissLoyers) || 0,
+    gammaPct: Number(e.croissDep) || 0,
+    plusValuePct: plus,
+    fraisVentePct: e.fraisVentePct === "" || e.fraisVentePct == null ? 5 : Number(e.fraisVentePct),
+    dateCloture: e.dateCloture || "",
+    ville: e.ville || "sherbrooke",
+    role: (Number(e.evalTerrain) || 0) + (Number(e.evalBat) || 0),
+    facteur: Number(e.facteur) > 0 ? Number(e.facteur) : 1,
+    notaire: Number(e.notaire) || 0,
+    inspection: Number(e.inspection) || 0,
+    evaluation: Number(e.evaluation) || 0,
+    fraisPreteur: Number(e.fraisPreteur) || 0,
+    fraisDemandeFinances: e.fraisDemandeFinances !== false,
+    occupant: unites.some((u) => u.occupe),
+    premierAcheteur: Boolean(e.premierAcheteur),
+    constructionNeuve: Boolean(e.constructionNeuve),
+    termeAns: 5,
+    programmeId: e.programmeV4 || "",
+    tauxAssurePct: e.tauxAssure === "" || e.tauxAssure == null ? Number(e.taux) || 0 : Number(e.tauxAssure),
+    tauxConventionnelPct: e.tauxConventionnel === "" || e.tauxConventionnel == null ? Number(e.taux) || 0 : Number(e.tauxConventionnel),
+  };
+}
+
+export function lecturePanneaux(e, params) {
+  const ctx = ctxDepuisEtat(e);
+  if (ctx.nombreLogements < 5 || !(ctx.prix > 0)) return null;
+  const table = tableauPlafondsCinq(ctx, params).filter((l) => l.resultat?.ok);
+  const sel = table.find((l) => l.id === ctx.programmeId) || table.find((l) => l.id === "schl-standard") || table[0];
+  if (!sel) return null;
+  const r = sel.resultat;
+  const projection = projectionAffichee(r, ctx.prix, ctx.plusValuePct, Number(e.refiLtv) || 75);
+  const mft = r.mft.total;
+  const flux = (r.horizon.flux || []).slice();
+  if (r.horizon.produitNet != null && flux.length) flux[flux.length - 1] += r.horizon.produitNet;
+  const actu = e.actu == null || e.actu === "" ? 0.06 : Number(e.actu) / 100;
+  const reinv = e.tReinv == null || e.tReinv === "" ? 0.02 : Number(e.tReinv) / 100;
+  const an1 = projection[0];
+  const fin = projection[projection.length - 1];
+  return {
+    ctx,
+    table,
+    sel,
+    projection,
+    indicateurs: {
+      rne: r.exploitation.rne,
+      tga: r.exploitation.tga,
+      rcd: r.financement.rcd,
+      ft: r.an1.ft,
+      ftMensuel: r.an1.ft == null ? null : r.an1.ft / 12,
+      tri: r.horizon.tri,
+      coc: r.an1.coc,
+      liquidites: mft,
+      enrichissementAn1: an1?.enrichissement ?? null,
+      enrichissementAn1Pct: mft > 0 && an1 ? an1.enrichissement / mft : null,
+      equiteHorizon: fin?.equite ?? null,
+      refinancableHorizon: fin?.refinancable ?? null,
+      anneeCashflowPositif: projection.find((p) => p.cashflow > 0)?.annee ?? null,
+      van: mft > 0 && r.horizon.produitNet != null ? vanDe(mft, flux, actu) : null,
+      mirr: mft > 0 && r.horizon.produitNet != null ? trimDe(mft, flux, (sel.tauxPct || 0) / 100, reinv) : null,
+      horizon: ctx.horizon,
+      nom: r.programme.nom,
+    },
+  };
+}
 
 export function tableauPlafondsCinq(ctx, params) {
   const tauxAssure = ctx.tauxAssurePct ?? ctx.tauxPct;
