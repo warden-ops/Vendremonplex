@@ -599,25 +599,27 @@ function peindreResultats(r) {
   const horizonAff = ind ? ind.horizon : k.horizon;
   const nomScenario = ind ? ind.nom : fin.nom;
   const projection = lecture ? lecture.projection : r.projection;
+  const celluleProgramme = (nom, detail) => `<th scope="row"><span class="prog-nom">${esc(nom)}</span><span class="prog-detail">${esc(detail)}</span></th>`;
   const lignesProg = lecture ? lecture.table.map((l) => {
     const p = l.resultat;
     const triTxt = p.horizon.tri == null ? "n.d." : pctDe(p.horizon.tri);
+    const rcdTxt = p.financement.rcd == null ? "n.d." : p.financement.rcd.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return `<tr>
-      <td>${esc(p.programme.nom)}<br><span class="aide">${esc(String(l.amort))} ans · ${esc(String(l.tauxPct).replace(".", ","))} % · à confirmer avec le prêteur</span></td>
-      <td>${cents.format(p.financement.pb)}</td>
-      <td>${cents.format(p.financement.prime)}</td>
-      <td>${cents.format(p.mft.mise)}</td>
-      <td>${cents.format(p.mft.total)}</td>
-      <td>${cents.format(p.financement.versement)}</td>
-      <td>${cents.format(p.an1.ft)}</td>
+      ${celluleProgramme(p.programme.nom, `${l.amort} ans · ${String(l.tauxPct).replace(".", ",")} %`)}
+      <td>${argentDe(p.financement.pb)}</td>
+      <td>${argentDe(p.financement.prime)}</td>
+      <td>${argentDe(p.mft.mise)}</td>
+      <td>${argentDe(p.mft.total)}</td>
+      <td>${argentDe(p.financement.versement)}</td>
+      <td>${argentDe(p.an1.ft)}</td>
       <td>${pctDe(p.an1.coc)}</td>
-      <td>${p.financement.rcd == null ? "n.d." : p.financement.rcd.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td>${rcdTxt}</td>
       <td>${triTxt}</td>
     </tr>`;
   }).join("") : r.programmes.map((p) => `<tr>
-    <td>${esc(p.nom)}<br><span class="aide">${pctDe(p.ltvMax)} · ${esc(p.amort)} ans · RCD min. ${String(p.dcrMin).replace(".", ",")}</span></td>
+    ${celluleProgramme(p.nom, `${p.amort} ans`)}
     <td>${argentDe(p.lb)}</td>
-    <td>${argentDe(p.prime)}<br><span class="aide">${pctDe(p.tauxPrime)}</span></td>
+    <td>${argentDe(p.prime)}</td>
     <td>${argentDe(p.mise)}</td>
     <td>${argentDe(p.liquidites)}</td>
     <td>${argentDe(p.versementMensuel)}</td>
@@ -628,8 +630,8 @@ function peindreResultats(r) {
   </tr>`).join("");
   const progTable = (lecture || r.nb >= 5) ? `
     <h3>Cinq programmes, côte à côte ${aide("aph")}</h3>
-    <p class="aide">Même scénario que les plafonds : le prêt retenu est limité par le ratio de couverture lorsque celui-ci est plus bas que le ratio prêt-valeur. Taux affiché, à confirmer avec le prêteur. Le TRI est celui de l'horizon saisi, avec la plus-value saisie.</p>
-    <div class="table-wrap"><table>
+    <p class="aide">Même scénario que les plafonds : le prêt retenu est limité par le ratio de couverture lorsque celui-ci est plus bas que le ratio prêt-valeur. Taux affiché, à confirmer avec le prêteur. Le TRI est celui de l'horizon saisi, avec la plus-value saisie. Montants arrondis au dollar.</p>
+    <div class="table-wrap" id="cinq-programmes"><table class="table-programmes">
       <thead><tr><th>Programme</th><th>Prêt de base</th><th>Prime</th><th>Mise</th><th>Mise de fonds totale</th><th>Versement / mois</th><th>Flux an 1</th><th>Rendement sur mise de fonds</th><th>RCD</th><th>TRI</th></tr></thead>
       <tbody>${lignesProg}</tbody>
     </table></div>` : `<p class="aide">Le tableau APH Select, SCHL standard et conventionnel s'affiche à partir de 5 logements.</p>`;
@@ -651,7 +653,7 @@ function peindreResultats(r) {
     <h2>Mode Investisseur / Acheteur (Analyse de deal)</h2>
     ${blocFinancementV4()}
     <p class="aide">Graphiques et projection : ${esc(nomScenario)}. ${selR ? "Même prêt que la ligne de ce programme dans le tableau des plafonds." : `Liquidités à la clôture ${argentDe(r.acquisition.liquidites)}, dont droits de mutation ${argentDe(r.acquisition.dmi.montant)} (${esc(r.acquisition.dmi.nom)}).`}</p>
-    <div class="kpis">
+    <div class="kpis" id="grille-indicateurs">
       ${kpi("TGA", pctDe(selR ? selR.exploitation.tga : k.tga), "tga", true)}
       ${kpi("MRB", foisDe(k.mrb), "mrb")}
       ${kpi("MRN", foisDe(k.mrn), "mrn")}

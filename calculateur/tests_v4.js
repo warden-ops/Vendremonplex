@@ -214,9 +214,16 @@ for (const ligne of lecture.table) {
   proche(ligne.resultat.horizon.tri, tris[ligne.id], 0.004);
 }
 const ui = readFileSync(new URL("../evaluation-bloc.ui.js", import.meta.url), "utf8");
+const css = readFileSync(new URL("../evaluation-bloc.css", import.meta.url), "utf8");
 assert.match(ui, /ind\.rcd/);
 assert.match(ui, /lecture\.table\.map/);
 assert.match(ui, /lecture\.projection/);
+assert.match(ui, /argentDe\(p\.financement\.pb\)/);
+assert.match(ui, /table-programmes/);
+assert.match(css, /scroll-padding-top:\s*calc\(var\(--entete\) \+ 4\.75rem\)/);
+assert.match(css, /scroll-margin-top:\s*0\.85rem/);
+assert.match(css, /\.table-programmes tbody th \{[^}]*position:\s*sticky/);
+assert.doesNotMatch(css, /colonne-resultat \{\s*position:\s*sticky/);
 assert.doesNotMatch(ui, /\b(meilleur|garantir|maximiser|optimis\w*|experts?|spécialistes?|expertise|solide)\b/i);
 
 console.log("tests_v4 : ok");
