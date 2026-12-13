@@ -70,6 +70,6 @@ Le calculateur fonctionne même si aucune case n'est cochée. Le bouton « Envoy
 
 ## (b) et (c) — inchangées
 
-Voir `textes_a_approuver.md` : mise en garde « estimation indicative, pas une évaluation agréée ni un avis écrit de prix d'un courtier », règles OACIQ (aucune promesse, aucun chiffre de résultat promis, ni « expert » ni « meilleur », aucune urgence), présentation par l'Équipe Chiasson De Francesco, **mention RE/MAX D'ABORD à valider par l'agence**.
+Voir `textes_a_approuver.md` : mise en garde « estimation indicative, pas une évaluation agréée ni un avis écrit de prix d'un courtier », règles OACIQ (aucune promesse, aucun chiffre de résultat promis, aucun superlatif, aucune urgence), présentation par l'Équipe Chiasson De Francesco, **mention RE/MAX D'ABORD à valider par l'agence**.
 
-Ajout v2 à (c), À approuver par P-O : le texte de la première case ne doit pas promettre de résultat (« pour me contacter au sujet de mon évaluation », pas « pour obtenir le meilleur prix »). Les suivis par téléphone ou courriel restent soumis aux mêmes règles OACIQ.
+Ajout v2 à (c), À approuver par P-O : le texte de la première case ne doit pas promettre de résultat (« pour me contacter au sujet de mon évaluation », pas une promesse de prix). Les suivis par téléphone ou courriel restent soumis aux mêmes règles OACIQ.

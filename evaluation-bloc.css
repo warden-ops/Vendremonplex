@@ -195,10 +195,11 @@ a { color: var(--encre); }
 }
 h1 {
   margin: 0 0 0.3rem;
-  font-size: clamp(1.45rem, 3vw, 2rem);
-  line-height: 1.12;
+  font-size: clamp(1.32rem, 2.5vw, 1.85rem);
+  line-height: 1.15;
   letter-spacing: -0.03em;
   color: var(--encre);
+  max-width: 22em;
 }
 .chapo { margin: 0; max-width: 40rem; color: var(--texte); }
 .note-indicative {
@@ -586,6 +587,32 @@ meter::-webkit-meter-optimum-value { background: var(--encre); border-radius: 99
 
 .faq article { border-top: 1px solid var(--ligne); padding: 0.8rem 0; }
 .faq h3 { margin: 0 0 0.35rem; font-size: 1.02rem; }
+.guide {
+  width: min(46rem, calc(100% - 2rem));
+  margin: 0.4rem auto 2.2rem;
+}
+.guide h2 {
+  margin: 0.35rem 0 0.7rem;
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--encre);
+}
+.guide h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1.05rem;
+  color: var(--encre);
+}
+.guide p, .guide li { margin: 0.55rem 0; }
+.guide ul { margin: 0.4rem 0 0.6rem; padding-left: 1.15rem; }
+.guide .exemple {
+  background: #fff;
+  border: 1px solid var(--ligne);
+  border-left: 4px solid var(--or);
+  border-radius: 14px;
+  padding: 0.2rem 0.95rem 0.7rem;
+  margin: 0.7rem 0;
+}
 .pied { background: var(--encre); color: #d5dbe3; margin-top: 2rem; padding: 2rem 0 1.4rem; }
 .pied a { color: white; }
 .pied-grille { display: grid; gap: 1.4rem; }

@@ -387,7 +387,9 @@ await t("evaluation-bloc.html : JSON-LD valide, CSP, canonique et FAQ visibles",
   assert.match(JSON.stringify(org), /RE\/MAX D'ABORD/);
   assert.match(JSON.stringify(org), /\+1-819-919-4631/);
   const faq = blocs.find((b) => b["@type"] === "FAQPage");
-  assert.ok(faq.mainEntity.length >= 4 && faq.mainEntity.length <= 6);
+  assert.equal(faq.mainEntity.length, 8);
+  assert.match(JSON.stringify(blocs.find((b) => b["@type"] === "WebApplication")), /2026-12-13/);
+  assert.match(JSON.stringify(blocs.find((b) => b["@type"] === "WebApplication")), /Pierre-Olivier Chiasson, Courtier immobilier résidentiel et commercial, RE\/MAX D'ABORD/);
   for (const q of faq.mainEntity) {
     assert.equal(q["@type"], "Question");
     assert.ok(html.includes(q.name));
