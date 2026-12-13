@@ -17,13 +17,16 @@ import {
   graphiqueEquite,
   graphiqueFourchette,
 } from "./calculateur/calculateur_deal.js";
+import { calculerInvestisseur, listerProgrammes, mentionStatut, DATE_PARAMETRES } from "./calculateur/financement_v4.js";
 
 const CLE_STOCK = "vendremonplex.analyses.v1";
 const argent = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+const cents = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let PARAMS_FIN = null;
 const pctFmt = new Intl.NumberFormat("fr-CA", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 2 });
 const numFmt = new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 0 });
 
-const TEXTES = new Set(["nomAnalyse", "municipalite", "ville", "frequence", "programmeRetenu"]);
+const TEXTES = new Set(["nomAnalyse", "municipalite", "ville", "frequence", "programmeRetenu", "dateCloture", "plusValue", "programmeV4"]);
 const CASES = new Set(["constructionNeuve", "renovationsFinancees", "normaliser"]);
 const GLISSIERES = {
   prix: { min: 0, max: 3000000, step: 5000 },
@@ -374,6 +377,156 @@ function kpi(label, valeur, aideCle, fort = false, extra = "") {
   return `<div class="kpi${fort ? " fort" : ""}${extra ? ` ${extra}` : ""}"><span class="avec-aide">${esc(label)} ${aideCle ? aide(aideCle) : ""}</span><b>${esc(valeur)}</b></div>`;
 }
 
+function ctxInvestisseur() {
+  const loyers = etat.unites.reduce((s, u) => s + (Number(u.actuel) || 0) * (Number(u.nombre) || 0), 0);
+  const n = etat.unites.reduce((s, u) => s + (Number(u.nombre) || 0), 0);
+  const fixes = ["taxesMun", "taxesScol", "assur", "energie", "entretien", "reserve", "autres"].reduce((s, k) => s + (Number(etat[k]) || 0), 0);
+  return {
+    prix: Number(etat.prix) || 0,
+    nombreLogements: n,
+    loyersMensuels: loyers,
+    autresRev: Number(etat.autresRev) || 0,
+    inocPct: Number(etat.inoc) || 0,
+    depensesFixes: fixes,
+    gestionPct: Number(etat.gestion) || 0,
+    misePct: Number(etat.misePct),
+    tauxPct: Number(etat.taux) || 0,
+    amortAns: Number(etat.amort) || 25,
+    horizon: Number(etat.horizon) || 10,
+    tauPct: Number(etat.croissLoyers) || 0,
+    gammaPct: Number(etat.croissDep) || 0,
+    plusValuePct: etat.plusValue === "" || etat.plusValue == null ? null : Number(etat.plusValue),
+    fraisVentePct: etat.fraisVentePct === "" || etat.fraisVentePct == null ? 5 : Number(etat.fraisVentePct),
+    dateCloture: etat.dateCloture || "",
+    ville: etat.ville || "sherbrooke",
+    role: (Number(etat.evalTerrain) || 0) + (Number(etat.evalBat) || 0),
+    facteur: Number(etat.facteur) > 0 ? Number(etat.facteur) : 1,
+    notaire: Number(etat.notaire) || 0,
+    inspection: Number(etat.inspection) || 0,
+    evaluation: Number(etat.evaluation) || 0,
+    fraisPreteur: Number(etat.fraisPreteur) || 0,
+    fraisDemandeFinances: etat.fraisDemandeFinances !== false,
+    occupant: etat.unites.some((u) => u.occupe),
+    premierAcheteur: Boolean(etat.premierAcheteur),
+    constructionNeuve: Boolean(etat.constructionNeuve),
+    termeAns: 5,
+    programmeId: etat.programmeV4 || "",
+  };
+}
+
+function ligneStatut(texte, statut) {
+  const marque = mentionStatut(statut);
+  return `${texte}${marque ? ` — ${marque}` : ""}`;
+}
+
+function blocFinancementV4() {
+  if (PARAMS_FIN == null) return `<section class="carte bloc-v4"><p class="aide">Chargement des paramètres de financement…</p></section>`;
+  if (PARAMS_FIN === false) return `<section class="carte bloc-v4"><p class="aide">Les paramètres de financement n'ont pas pu être chargés.</p></section>`;
+  const ctx = ctxInvestisseur();
+  const calc = calculerInvestisseur(ctx, PARAMS_FIN);
+  const tous = listerProgrammes(ctx, PARAMS_FIN);
+  const choisiId = calc.ok ? calc.programme.id : (etat.programmeV4 || "");
+  if (calc.ok && etat.programmeV4 !== calc.programme.id) etat.programmeV4 = calc.programme.id;
+  const options = tous.map((p) => `<option value="${esc(p.id)}"${p.admissible ? "" : " disabled"}${p.id === choisiId ? " selected" : ""}>${esc(p.nom)}${p.admissible ? "" : ` — ${esc(p.raison)}`}</option>`).join("");
+  const cad = (v) => v == null || !Number.isFinite(v) ? "n.d." : cents.format(v);
+  const pct = (v) => v == null || !Number.isFinite(v) ? "n.d." : pctFmt.format(v);
+  let corps = "";
+  if (!calc.ok) {
+    corps = `<p class="aide">${esc(calc.raison || "Programme non admissible.")}</p>`;
+  } else {
+    const e = calc.exploitation;
+    const f = calc.financement;
+    const m = calc.mft;
+    const a = calc.an1;
+    const h = calc.horizon;
+    const feu = f.rcdMin
+      ? `<p class="${f.respecte ? "feu-ok" : "feu-non"}">${f.respecte ? "Respecte le minimum du programme" : "Ne respecte pas le minimum du programme"} (${esc(String(f.rcdMin.valeur).replace(".", ","))})</p>`
+      : "";
+    const hyps = calc.hypotheses.map((x) => `<li>${esc(ligneStatut(`${x.libelle} : ${x.valeur}`, x.statut))}</li>`).join("");
+    corps = `
+      <h3>Exploitation</h3>
+      <div class="kpis">
+        ${kpi("Revenus bruts", cad(e.rbp))}
+        ${kpi("Inoccupation", cad(e.inoc))}
+        ${kpi("Revenu effectif", cad(e.rbe))}
+        ${kpi("Dépenses", cad(e.dep))}
+        ${kpi("RNE", cad(e.rne), "", true)}
+        ${kpi("TGA", pct(e.tga), "tga")}
+      </div>
+      <h3>Financement</h3>
+      <div class="kpis">
+        ${kpi("Mise de fonds", cad(f.mise))}
+        ${kpi("Prêt de base", cad(f.pb))}
+        ${kpi("Ratio prêt-valeur", pct(f.rpv))}
+        ${kpi("Prime", cad(f.prime))}
+        ${kpi("Prêt total", cad(f.pt))}
+        ${kpi("Versement mensuel", cad(f.versement))}
+        ${kpi("Service annuel", cad(f.sd))}
+        ${kpi("RCD", f.rcd == null ? "n.d." : f.rcd.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), "rcd", true)}
+      </div>
+      ${feu}
+      <p class="aide">${esc(ligneStatut(`RCD au taux de qualification ${pctFmt.format(f.tauxQualif)} : ${f.rcdQualif == null ? "n.d." : f.rcdQualif.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, "Confirmé"))}. ${f.contraintParRcd ? "Le prêt est limité par le ratio de couverture de la dette." : ""}</p>
+      <h3>Mise de fonds totale</h3>
+      <div class="kpis">
+        ${kpi("Mise", cad(m.mise))}
+        ${kpi("Taxe de bienvenue", cad(m.dmi))}
+        ${kpi("Taxe sur la prime", cad(m.taxePrime))}
+        ${kpi("Frais saisis", cad(m.frais))}
+        ${kpi("Total", cad(m.total), "", true)}
+      </div>
+      <p class="aide">${esc(m.dmiNom)}. ${esc(ligneStatut("Droits de mutation", m.dmiStatut))}${m.dmiNote ? ` ${esc(m.dmiNote)}` : ""} ${esc(ligneStatut(`Taxe sur la prime ${(m.taxeTaux * 100).toLocaleString("fr-CA")} %`, m.taxeRegle))}</p>
+      <h3>Rendement de l'an 1</h3>
+      <div class="kpis">
+        ${kpi("Flux de trésorerie", cad(a.ft), "", false, a.ft > 0 ? "positif" : "")}
+        ${kpi("Rendement sur mise de fonds", pct(a.coc))}
+        ${kpi("Capital remboursé", cad(a.capital))}
+        ${kpi("Plus-value", a.plusValue == null ? "Saisie requise" : cad(a.plusValue))}
+        ${kpi("Rendement total", a.rt == null ? "Saisie requise" : pct(a.rt))}
+        ${kpi("Rendement total sans plus-value", pct(a.rtSansPv))}
+      </div>
+      <h3>Horizon de ${esc(String(ctx.horizon))} ans</h3>
+      <div class="kpis">
+        ${kpi("TRI", h.tri == null ? "Saisie requise" : pct(h.tri), "tri", true)}
+        ${kpi("Capital remboursé cumulé", cad(h.capitalCumul))}
+        ${kpi("Valeur de revente", h.valeur == null ? "Saisie requise" : cad(h.valeur))}
+        ${kpi("Produit net de vente", h.produitNet == null ? "Saisie requise" : cad(h.produitNet))}
+        ${kpi("Multiple des capitaux", h.multiple == null ? "n.d." : h.multiple.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+      </div>
+      <h3>Points morts</h3>
+      <div class="kpis">
+        ${kpi("Occupation", pct(calc.pointsMorts.occupation))}
+        ${kpi("Loyer", cad(calc.pointsMorts.loyer))}
+      </div>
+      <p class="aide">${(calc.pointsMorts.occupation || 0) > 1 ? "Le point mort d'occupation dépasse 100 % : le flux reste négatif même si tous les logements sont loués." : "Le point mort d'occupation est la part du revenu brut qui couvre les dépenses fixes et le service de la dette."}</p>
+      <h3>Hypothèses</h3>
+      <ul>${hyps}</ul>`;
+  }
+  return `<section class="carte bloc-v4" id="bloc-v4">
+    <p class="aide">${esc(TEXTE_DISCLAIMER)}</p>
+    <h3>Programme de financement</h3>
+    <div class="champ"><label for="programme-v4">Programme selon les logements et l'occupation</label><div class="saisie"><select id="programme-v4">${options}</select></div></div>
+    <div class="grille cols-2">
+      <div class="champ"><label for="date-cloture-v4">Date de clôture</label><div class="saisie"><input id="date-cloture-v4" type="date" value="${esc(etat.dateCloture || "")}"></div></div>
+      <div class="champ"><label for="plus-value-v4">Plus-value annuelle (%)</label><div class="saisie"><input id="plus-value-v4" type="text" inputmode="decimal" value="${esc(etat.plusValue || "")}" placeholder="Aucune valeur par défaut"></div><p class="aide">Hypothèse saisie. À confirmer avec le prêteur. Aucune valeur n'est proposée.</p></div>
+    </div>
+    <p class="aide">Sources et date des paramètres : ${esc(DATE_PARAMETRES)}. <button type="button" class="aide-btn" id="btn-sources-v4" aria-expanded="false" aria-controls="sources-v4">i</button></p>
+    <p id="sources-v4" class="aide" hidden>Barèmes de la SCHL, de Sagen, de Garantie Canada, de Revenu Québec et des droits de mutation, consultés le ${esc(DATE_PARAMETRES)}. Les valeurs au statut Hypothèse, Déduit ou à confirmer sont marquées dans la liste.</p>
+    ${corps}
+  </section>`;
+}
+
+function brancherBlocV4() {
+  const sel = $("programme-v4");
+  if (sel) sel.addEventListener("change", () => { etat.programmeV4 = sel.value; peindreResultats(resultat); });
+  const date = $("date-cloture-v4");
+  if (date) date.addEventListener("change", () => { etat.dateCloture = date.value; peindreResultats(resultat); });
+  const pv = $("plus-value-v4");
+  if (pv) pv.addEventListener("change", () => { etat.plusValue = pv.value; peindreResultats(resultat); });
+  const btn = $("btn-sources-v4");
+  const note = $("sources-v4");
+  if (btn && note) btn.addEventListener("click", () => { note.hidden = !note.hidden; btn.setAttribute("aria-expanded", note.hidden ? "false" : "true"); });
+}
+
 function peindreResultats(r) {
   peindreBande(r);
   syncGlissieres();
@@ -469,7 +622,8 @@ function peindreResultats(r) {
   </tr>`).join("");
   $("panneau-investisseur").innerHTML = `
     <h2>Mode Investisseur / Acheteur (Analyse de deal)</h2>
-    <p class="aide">Scénario : ${esc(fin.nom)}. Liquidités à la clôture ${argentDe(r.acquisition.liquidites)}, dont droits de mutation ${argentDe(r.acquisition.dmi.montant)} (${esc(r.acquisition.dmi.nom)}).</p>
+    ${blocFinancementV4()}
+    <p class="aide">Scénario des graphiques : ${esc(fin.nom)}. Liquidités à la clôture ${argentDe(r.acquisition.liquidites)}, dont droits de mutation ${argentDe(r.acquisition.dmi.montant)} (${esc(r.acquisition.dmi.nom)}).</p>
     <div class="kpis">
       ${kpi("TGA", pctDe(k.tga), "tga", true)}
       ${kpi("MRB", foisDe(k.mrb), "mrb")}
@@ -501,6 +655,7 @@ function peindreResultats(r) {
     </table></div>
     <p class="aide">${esc(TEXTE_DISCLAIMER)}</p>
   `;
+  brancherBlocV4();
   const villeNom = PARAMETERS.villes[r.entrees.ville]?.nom || r.entrees.ville;
   $("resume-impression").innerHTML = `<p><strong>${esc(r.entrees.nomAnalyse || "Analyse")}</strong> — ${esc(r.entrees.municipalite || villeNom)} — ${esc(r.nb)} logement(s) — prix ${argentDe(r.entrees.prix)}</p>`;
   annoncer(r);
@@ -835,3 +990,7 @@ function demarrer() {
 }
 
 demarrer();
+fetch(new URL("./data/parametres_financement.json", import.meta.url))
+  .then((rep) => { if (!rep.ok) throw new Error("paramètres"); return rep.json(); })
+  .then((data) => { PARAMS_FIN = data; if (resultat) peindreResultats(resultat); })
+  .catch(() => { PARAMS_FIN = false; if (resultat) peindreResultats(resultat); });

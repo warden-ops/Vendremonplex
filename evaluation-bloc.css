@@ -512,6 +512,11 @@ meter::-webkit-meter-optimum-value { background: var(--encre); border-radius: 99
 .kpi.fort { background: var(--encre); }
 .kpi.fort span, .kpi.fort b { color: white; }
 .kpi.positif b { color: var(--emeraude); }
+.feu-ok, .feu-non { font-weight: 700; margin: 0.35rem 0; }
+.feu-ok { color: var(--emeraude); }
+.feu-non { color: var(--rouge); }
+.bloc-v4 { border-top: 4px solid var(--encre); }
+.bloc-v4 select:disabled, .bloc-v4 option:disabled { color: var(--texte-doux); }
 .fourchette-chiffres {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
