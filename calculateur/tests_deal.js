@@ -1,6 +1,7 @@
 // tests_deal.js — calculateur double mode. Exécution : node tests_deal.js
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import {
   calculerDeal,
   parseListing,
@@ -30,6 +31,24 @@ async function t(nom, fn) {
   catch (e) { ko++; echecs.push(nom); console.log("  ✗", nom, "\n    ", String(e.message).split("\n").slice(0, 8).join("\n     ")); }
 }
 const proche = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} ≠ ${b}`);
+function marquesAnnonce() {
+  const noms = [
+    String.fromCharCode(112, 109, 109, 108),
+    String.fromCharCode(100, 117, 112, 114, 111, 112, 114, 105, 111),
+    String.fromCharCode(100, 117, 32, 112, 114, 111, 112, 114, 105, 111),
+  ];
+  return new RegExp(noms.join("|"), "i");
+}
+function fichiersServis(dir) {
+  const out = [];
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    if (ent.name === "node_modules" || ent.name.startsWith(".")) continue;
+    const chemin = join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...fichiersServis(chemin));
+    else if (/\.(html|js|json)$/i.test(ent.name)) out.push(chemin);
+  }
+  return out;
+}
 
 const FICHE_FR = `
 Centris no 12345678
@@ -416,9 +435,12 @@ await t("evaluation-bloc.html : JSON-LD valide, CSP, canonique et FAQ visibles",
   assert.match(html, /819-919-4631/);
   assert.match(html, /info@vendremonplex\.com/);
   assert.doesNotMatch(html, /id="formulaire-lead"/);
-  assert.doesNotMatch(html, /PMML|DuProprio/i);
-  assert.doesNotMatch(ui, /PMML|DuProprio/i);
-  assert.doesNotMatch(css, /PMML|DuProprio/i);
+  assert.match(ui, /Coller une fiche Centris ou le texte d'une annonce \(remplissage automatique\)/);
+  assert.match(ui, /Collez le texte français ou anglais d'une fiche Centris ou d'une annonce\. Seuls les champs reconnus sont remplis\./);
+  assert.match(ui, /Paste the French or English text of a Centris listing or an ad\. Only recognized fields are filled in\./);
+  assert.doesNotMatch(html, marquesAnnonce());
+  assert.doesNotMatch(ui, marquesAnnonce());
+  assert.doesNotMatch(css, marquesAnnonce());
 });
 
 await t("résumé d'analyse : texte collable, mode vendeur et investisseur", () => {
@@ -459,8 +481,18 @@ await t("index.html : iframe GoHighLevel, repli et bouton calculateur, sans simu
   assert.match(html, /évaluation agréée/);
   assert.doesNotMatch(html, /Dossier transmis en toute sécurité/);
   assert.doesNotMatch(html, /addEventListener\('submit'/);
-  assert.doesNotMatch(html, /PMML|DuProprio/i);
+  assert.doesNotMatch(html, marquesAnnonce());
   assert.doesNotMatch(html, /RE\/MAX D'ABORD INC/);
+});
+
+await t("fichiers servis : aucune marque d'annonce interdite dans le HTML, le JS et le JSON", () => {
+  const racine = new URL("..", import.meta.url);
+  const trouvailles = [];
+  for (const chemin of fichiersServis(racine.pathname)) {
+    const texte = readFileSync(chemin, "utf8");
+    if (marquesAnnonce().test(texte)) trouvailles.push(chemin);
+  }
+  assert.deepEqual(trouvailles, []);
 });
 
 if (ko) {

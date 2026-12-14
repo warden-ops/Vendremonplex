@@ -106,9 +106,10 @@ function squelette() {
     <div id="bande-kpi" class="bande-kpi pas-imprimer" aria-live="polite"></div>
     <p id="banniere-exemple" class="banniere-exemple" hidden>Exemple chargé. Les chiffres servent à voir l'outil. Remplacez-les par ceux de l'immeuble.</p>
     <details class="tiroir-fiche pas-imprimer">
-      <summary id="titre-fiche">Remplissage rapide depuis une fiche immobilière</summary>
-      <p class="aide">Collez le texte d'une fiche immobilière (français ou anglais) pour préremplir les champs reconnus.</p>
-      <textarea id="fiche" aria-label="Texte de la fiche immobilière"></textarea>
+      <summary id="titre-fiche">Coller une fiche Centris ou le texte d'une annonce (remplissage automatique)</summary>
+      <p class="aide">Collez le texte français ou anglais d'une fiche Centris ou d'une annonce. Seuls les champs reconnus sont remplis.</p>
+      <p class="aide" lang="en">Paste the French or English text of a Centris listing or an ad. Only recognized fields are filled in.</p>
+      <textarea id="fiche" aria-label="Texte français ou anglais d'une fiche Centris ou d'une annonce" title="Paste a Centris listing or the text of an ad (automatic fill)"></textarea>
       <div class="ligne-boutons"><button type="button" class="bouton" id="btn-fiche">Analyser la fiche</button></div>
       <p id="fiche-resume" class="fiche-resume" hidden></p>
     </details>
