@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { normaliserCle, trouverAdresse, estimerTaxes, comparerLoyersSchl } from "./adresse_role.js";
+import { texteDepuisPdf } from "./lire_pdf.js";
+import { PARAMETERS } from "./evaluation_bloc_v3.js";
 import {
   calculerDeal,
   parseListing,
@@ -43,8 +46,10 @@ function marquesAnnonce() {
     String.fromCharCode(112, 109, 109, 108),
     String.fromCharCode(100, 117, 112, 114, 111, 112, 114, 105, 111),
     String.fromCharCode(100, 117, 32, 112, 114, 111, 112, 114, 105, 111),
+    String.fromCharCode(118, 105, 115, 105, 111, 110, 100, 101, 118),
+    String.fromCharCode(118, 97, 108, 111),
   ];
-  return new RegExp(noms.join("|"), "i");
+  return new RegExp(noms.map((nom) => (nom.length <= 4 ? `(?:^|[^a-z])${nom}(?:[^a-z]|$)` : nom)).join("|"), "i");
 }
 function fichiersServis(dir) {
   const out = [];
@@ -142,6 +147,48 @@ await t("parcours vendeur rapide : pas de fourchette tant que le TGA de marché 
   assert.ok(lecture.manques.some((t) => /TGA de marché/.test(t)));
   assert.match(lecture.avertissement, /avis de valeur marchande/);
   assert.match(lecture.avertissement, /évaluation agréée/);
+});
+
+await t("rôle, taxes et loyers SCHL : 560 rue Allard à Sherbrooke", () => {
+  const index = JSON.parse(readFileSync(new URL("../data/role/sherbrooke.json", import.meta.url), "utf8"));
+  const config = JSON.parse(readFileSync(new URL("../data/taux_taxes_municipales.json", import.meta.url), "utf8"));
+  assert.equal(normaliserCle("560 rue Allard, Sherbrooke J1G 5G1"), "560 rue allard sherbrooke j1g 5g1");
+  const fiche = trouverAdresse(index, "560 rue Allard, Sherbrooke J1G5G1");
+  assert.equal(fiche.adresse, "560 rue Allard");
+  assert.equal(fiche.logements, 4);
+  assert.equal(fiche.annee, 1994);
+  assert.equal(fiche.immeuble, 587300);
+  const taxes = estimerTaxes(config, "sherbrooke", fiche.logements, fiche.immeuble);
+  assert.equal(taxes.ok, true);
+  assert.equal(taxes.tauxPar100, 0.7548);
+  proche(taxes.montant, 587300 * 0.7548 / 100, 0.01);
+  const six = estimerTaxes(config, "sherbrooke", 6, 100000);
+  assert.equal(six.tauxPar100, 0.84);
+  assert.equal(estimerTaxes(config, "magog", 4, 100000).ok, false);
+  const schl = comparerLoyersSchl(PARAMETERS, "sherbrooke", [{ type: "4 ½", actuel: 980, nombre: 1 }]);
+  assert.equal(schl.inoc, 2.7);
+  assert.equal(schl.moyennes[2].moyenne, 1062);
+  assert.equal(schl.ecarts[0].ecart, 980 - 1062);
+  assert.match(schl.source, /SCHL/);
+});
+
+await t("import PDF : le texte extrait alimente le parseur d'addenda", async () => {
+  const ligne = "Addenda #101: 4 1/2 loue 1050$ / mois";
+  const flux = `BT /F1 12 Tf 72 720 Td (${ligne}) Tj ET`;
+  const pdf = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length ${flux.length} >> stream
+${flux}
+endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+trailer << /Root 1 0 R >>
+%%EOF`;
+  const texte = await texteDepuisPdf(new TextEncoder().encode(pdf));
+  assert.match(texte, /1050/);
+  const parsed = parseAddenda(texte);
+  assert.equal(parsed.loyers[0].montant, 1050);
 });
 
 await t("lien d'annonce : type, logements, ville, quartier et numéro, sans téléchargement", () => {

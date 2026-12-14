@@ -413,6 +413,11 @@ h1 {
 .affiner { margin-top: 0.9rem; }
 .affiner summary { cursor: pointer; color: var(--texte-doux); font-weight: 650; min-height: 44px; display: flex; align-items: center; }
 .affiner textarea { width: 100%; min-height: 8rem; margin-top: 0.4rem; }
+.suggestions { list-style: none; margin: 0.25rem 0 0; padding: 0; border: 1px solid var(--ligne); border-radius: 12px; background: #fff; }
+.suggestions button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 0.55rem 0.7rem; cursor: pointer; font: inherit; }
+.suggestions button:hover { background: var(--champ); }
+.carte-role { margin: 0.7rem 0; padding: 0.75rem 0.85rem; border: 1px solid var(--ligne); border-radius: 12px; background: var(--champ); }
+.carte-role h3 { margin: 0 0 0.35rem; font-size: 1rem; }
 .badge-addenda { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: #e7f6ef; color: #047857; font-size: 0.72rem; font-weight: 700; }
 .alerte-annonce, .points-verifier { border: 1px solid #ead9b5; background: #fff8ee; border-radius: 12px; padding: 0.7rem 0.85rem; margin: 0.6rem 0; }
 .points-verifier h3 { margin: 0 0 0.35rem; font-size: 1rem; }

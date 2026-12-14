@@ -1,0 +1,8 @@
+{
+  "licence": "CC BY 4.0",
+  "source": "Ministère des Affaires municipales et de l'Habitation, rôle d'évaluation foncière, données ouvertes",
+  "municipalites": [
+    {"id": "sherbrooke", "nom": "Sherbrooke", "code": "43027", "fichier": "sherbrooke.json"},
+    {"id": "magog", "nom": "Magog", "code": "45072", "fichier": "magog.json"}
+  ]
+}

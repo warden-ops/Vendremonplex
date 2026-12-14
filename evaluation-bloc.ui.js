@@ -24,6 +24,8 @@ import {
   graphiqueFourchette,
 } from "./calculateur/calculateur_deal.js";
 import { calculerInvestisseur, ctxDepuisEtat, lecturePanneaux, listerProgrammes, mentionStatut, tableauPlafondsCinq, DATE_PARAMETRES } from "./calculateur/financement_v4.js";
+import { comparerLoyersSchl, estimerTaxes, municipaliteDepuisNom, trouverAdresse } from "./calculateur/adresse_role.js";
+import { texteDepuisPdf } from "./calculateur/lire_pdf.js";
 
 const CLE_STOCK = "vendremonplex.analyses.v1";
 const argent = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
@@ -114,7 +116,10 @@ function squelette() {
     <p id="ligne-changer" class="ligne-changer pas-imprimer" hidden><button type="button" id="btn-changer">Changer</button></p>
     <section id="parcours-vendeur" class="parcours-vendeur pas-imprimer" hidden>
       <h2>Votre immeuble</h2>
-      <p class="aide">Quatre renseignements suffisent pour une estimation indicative.</p>
+      <p class="aide">Quatre renseignements suffisent pour une estimation indicative. L'adresse remplit le rôle lorsqu'il est dans l'index.</p>
+      <div class="champ"><label for="adresse-vendeur">Adresse</label><div class="saisie"><input id="adresse-vendeur" type="text" autocomplete="off" placeholder="Numéro et rue"></div><ul id="suggestions-vendeur" class="suggestions" hidden></ul></div>
+      <div id="role-vendeur"></div>
+      <div id="schl-vendeur"></div>
       <div class="grille cols-2">
         <div class="champ"><label for="rap-ville">Ville</label><div class="saisie"><select id="rap-ville">${optionsVille()}</select></div></div>
         <div class="champ"><label for="rap-nb">Nombre de logements</label><div class="saisie"><input id="rap-nb" inputmode="numeric" type="text" autocomplete="off"></div></div>
@@ -157,6 +162,9 @@ function squelette() {
     <section class="parcours-annonce tiroir-fiche pas-imprimer" id="parcours-annonce">
       <h2>Collez le lien de l'annonce</h2>
       <p class="aide">Une seule étape. Le lien suffit pour une estimation indicative. Rien n'est téléchargé.</p>
+      <div class="champ"><label for="adresse-investisseur">Adresse</label><div class="saisie"><input id="adresse-investisseur" type="text" autocomplete="off" placeholder="Numéro et rue"></div><ul id="suggestions-investisseur" class="suggestions" hidden></ul></div>
+      <div id="role-investisseur"></div>
+      <div id="schl-investisseur"></div>
       <div class="ligne-lien">
         <label class="visually-hidden" for="lien-annonce">Lien de l'annonce</label>
         <input id="lien-annonce" type="url" inputmode="url" autocomplete="off" placeholder="https://">
@@ -180,9 +188,11 @@ function squelette() {
       </section>
       <details id="affiner" class="affiner">
         <summary>Affiner moi-même (facultatif)</summary>
+        <label for="fichier-fiche">Déposer une fiche PDF</label>
+        <input id="fichier-fiche" type="file" accept="application/pdf,.pdf">
         <label for="addenda">Collez la section Addenda de l'annonce (et Inclusions/Exclusions si utile)</label>
         <p class="aide">Sélectionnez le texte de l'Addenda sur l'annonce, copiez, collez ici. <span lang="en">Select the Addenda text on the listing, copy it, and paste it here.</span></p>
-        <textarea id="addenda" aria-label="Section Addenda de l'annonce"></textarea>
+        <textarea id="addenda" aria-label="Section Addenda de l'annonce" spellcheck="false"></textarea>
         <div class="ligne-boutons"><button type="button" class="bouton" id="btn-addenda">Lire l'addenda</button></div>
         <div id="issu-addenda"></div>
       </details>
@@ -567,8 +577,145 @@ function lireAddendaColle() {
     etat = appliquerAddenda(etat, parsed);
     peindreChamps();
     marquerAddenda();
+    peindreSchl("schl-investisseur");
     recalculer();
   }
+}
+
+let catalogueRole = null;
+let tauxTaxes = null;
+const indexesRole = new Map();
+
+async function chargerCatalogueRole() {
+  if (catalogueRole) return catalogueRole;
+  const rep = await fetch(new URL("./data/role/index.json", import.meta.url));
+  catalogueRole = await rep.json();
+  return catalogueRole;
+}
+
+async function chargerTauxTaxes() {
+  if (tauxTaxes) return tauxTaxes;
+  const rep = await fetch(new URL("./data/taux_taxes_municipales.json", import.meta.url));
+  tauxTaxes = await rep.json();
+  return tauxTaxes;
+}
+
+async function chargerIndexRole(id) {
+  if (indexesRole.has(id)) return indexesRole.get(id);
+  const rep = await fetch(new URL(`./data/role/${id}.json`, import.meta.url));
+  const index = await rep.json();
+  indexesRole.set(id, index);
+  return index;
+}
+
+async function suggererAdresses(texte) {
+  const url = new URL("https://geoegl.msp.gouv.qc.ca/apis/icherche/geocode");
+  url.searchParams.set("type", "adresses");
+  url.searchParams.set("q", texte);
+  const rep = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!rep.ok) return [];
+  const data = await rep.json();
+  return (data.features || []).slice(0, 5).map((f) => f.properties?.nom).filter(Boolean);
+}
+
+function htmlRole(fiche, index, taxes) {
+  const ligne = (libelle, valeur) => valeur == null || valeur === "" ? "" : `<div><span>${esc(libelle)}</span><b>${esc(String(valeur))}</b></div>`;
+  const taxesHtml = taxes?.ok
+    ? `<p>Taxes foncières estimées : <strong>${argentDe(taxes.montant)}</strong> (estimation indicative, taux ${String(taxes.tauxPar100).replace(".", ",")} $ / 100 $, ${esc(String(taxes.annee))}). Eau et égout : ${esc(taxes.eauEgout)}.</p>`
+    : `<p>Taxes foncières : taux inconnu pour cette municipalité. Le champ reste manuel.</p>`;
+  return `<article class="carte-role">
+    <h3>Évaluation municipale</h3>
+    <p>Ce n'est pas une valeur marchande.</p>
+    <div class="faits-lien">
+      ${ligne("Adresse", fiche.adresse)}
+      ${ligne("Logements", fiche.logements)}
+      ${ligne("Année de construction", fiche.annee)}
+      ${ligne("Superficie du terrain (m²)", fiche.superficie)}
+      ${ligne("Terrain (RL0402A)", fiche.terrain == null ? null : argentDe(fiche.terrain))}
+      ${ligne("Bâtiment (RL0403A)", fiche.batiment == null ? null : argentDe(fiche.batiment))}
+      ${ligne("Immeuble (RL0404A)", fiche.immeuble == null ? null : argentDe(fiche.immeuble))}
+      ${ligne("Valeur antérieure (RL0405A)", fiche.anterieur == null ? null : argentDe(fiche.anterieur))}
+    </div>
+    ${taxesHtml}
+    <p class="aide">${esc(index.source)}. ${esc(index.licence)}. Exercice ${esc(index.exercice)}. ${esc(index.filtre || "")}</p>
+  </article>`;
+}
+
+function peindreSchl(hoteId) {
+  const hote = $(hoteId);
+  if (!hote) return;
+  const lecture = comparerLoyersSchl(PARAMETERS, etat.ville, etat.unites);
+  if (!lecture.disponible) { hote.innerHTML = ""; return; }
+  const moyennes = lecture.moyennes.filter((m) => m.moyenne != null).map((m) => `${esc(m.taille)} ${argentDe(m.moyenne)}`).join(", ");
+  const ecarts = lecture.ecarts.map((e) => `<li>${esc(e.type)} : ${argentDe(e.actuel)} saisi, moyenne ${argentDe(e.moyenne)}, écart ${argentDe(e.ecart)}. Potentiel locatif indicatif.</li>`).join("");
+  hote.innerHTML = `<article class="carte-role"><h3>Loyers moyens du secteur</h3><p>${moyennes}. Inoccupation ${esc(String(lecture.inoc).replace(".", ","))} %.</p>${ecarts ? `<ul>${ecarts}</ul>` : ""}<p class="aide">Source : ${esc(lecture.source)}</p></article>`;
+}
+
+function brancherAdresse(inputId, listeId, hoteId, schlId, apres) {
+  const champ = $(inputId);
+  const liste = $(listeId);
+  let delai = 0;
+  const fermer = () => { liste.hidden = true; liste.innerHTML = ""; };
+  champ.addEventListener("input", () => {
+    clearTimeout(delai);
+    const texte = champ.value.trim();
+    if (texte.length < 4) { fermer(); return; }
+    delai = setTimeout(async () => {
+      try {
+        const noms = await suggererAdresses(texte);
+        liste.innerHTML = noms.map((nom) => `<li><button type="button">${esc(nom)}</button></li>`).join("");
+        liste.hidden = noms.length === 0;
+        liste.querySelectorAll("button").forEach((btn) => btn.addEventListener("click", () => choisirAdresse(btn.textContent, champ, hoteId, schlId, apres, fermer)));
+      } catch {
+        fermer();
+      }
+    }, 250);
+  });
+}
+
+async function choisirAdresse(nom, champ, hoteId, schlId, apres, fermer) {
+  champ.value = nom;
+  fermer();
+  const catalogue = await chargerCatalogueRole();
+  const mun = municipaliteDepuisNom(catalogue, nom);
+  const hote = $(hoteId);
+  if (!mun) {
+    hote.innerHTML = `<p class="aide">Cette municipalité n'est pas encore dans l'index du rôle. Sherbrooke et Magog sont couvertes.</p>`;
+    return;
+  }
+  const index = await chargerIndexRole(mun.id);
+  const fiche = trouverAdresse(index, nom);
+  if (!fiche) {
+    hote.innerHTML = `<p class="aide">Aucune unité de 2 logements ou plus à cette adresse dans le rôle indexé.</p>`;
+    return;
+  }
+  const config = await chargerTauxTaxes();
+  const taxes = estimerTaxes(config, mun.id, fiche.logements, fiche.immeuble);
+  hote.innerHTML = htmlRole(fiche, index, taxes);
+  etat.ville = mun.id;
+  etat.municipalite = index.nom;
+  if (PARAMETERS.villes[mun.id]) etat.inoc = PARAMETERS.villes[mun.id].inoc.value;
+  etat.evalTerrain = fiche.terrain || 0;
+  etat.evalBat = fiche.batiment || 0;
+  if (fiche.logements >= 2) {
+    const actuel = etat.unites?.[0]?.actuel || 0;
+    etat.unites = [{ type: "Logement", nombre: fiche.logements, actuel, potentiel: 0, occupe: false }];
+  }
+  if (taxes.ok) etat.taxesMun = Math.round(taxes.montant);
+  apres(fiche, taxes);
+  peindreSchl(schlId);
+}
+
+function apresAdresseVendeur(fiche, taxes) {
+  $("rap-ville").value = etat.ville;
+  $("rap-nb").value = String(fiche.logements);
+  if (taxes.ok) $("rap-taxes").value = String(Math.round(taxes.montant));
+  synchroniserVendeurRapide();
+}
+
+function apresAdresseInvestisseur() {
+  peindreChamps();
+  recalculer();
 }
 
 const CLE_PARCOURS = "vendremonplex.parcours";
@@ -617,6 +764,7 @@ function synchroniserVendeurRapide() {
   boite.hidden = false;
   offre.hidden = false;
   peindreChamps();
+  peindreSchl("schl-vendeur");
   recalculer();
 }
 
@@ -1290,6 +1438,15 @@ function demarrer() {
   });
   $("forme-analyse").addEventListener("submit", envoyerAnalyseAnnonce);
   $("btn-addenda").addEventListener("click", lireAddendaColle);
+  $("fichier-fiche").addEventListener("change", async () => {
+    const fichier = $("fichier-fiche").files && $("fichier-fiche").files[0];
+    if (!fichier) return;
+    const texte = await texteDepuisPdf(new Uint8Array(await fichier.arrayBuffer()));
+    $("addenda").value = texte;
+    lireAddendaColle();
+  });
+  brancherAdresse("adresse-vendeur", "suggestions-vendeur", "role-vendeur", "schl-vendeur", apresAdresseVendeur);
+  brancherAdresse("adresse-investisseur", "suggestions-investisseur", "role-investisseur", "schl-investisseur", apresAdresseInvestisseur);
   $("affiner").addEventListener("toggle", () => {
     $("calculateur").classList.toggle("montre-precision", $("affiner").open && mode === "investisseur");
   });
