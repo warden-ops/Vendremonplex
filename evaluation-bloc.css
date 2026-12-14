@@ -334,21 +334,92 @@ h1 {
 .bande-kpi .or b { color: var(--or); }
 .bande-kpi .positif b { color: #34d399; }
 
-.tiroir-fiche {
+.calculateur[data-mode="vendeur"] .tiroir-fiche,
+.calculateur[data-mode="vendeur"] .seulement-investisseur { display: none; }
+@media screen {
+  .calculateur .disposition,
+  .calculateur #bande-kpi,
+  .calculateur .barre-controle,
+  .calculateur .barre-outils,
+  .calculateur #lien-etat,
+  .calculateur #liste-analyses { display: none; }
+  .calculateur.montre-precision .disposition { display: grid; }
+  .calculateur.montre-precision #bande-kpi { display: grid; }
+  .calculateur.montre-precision .barre-controle,
+  .calculateur.montre-precision .barre-outils { display: flex; }
+  .calculateur.montre-precision #lien-etat,
+  .calculateur.montre-precision #liste-analyses { display: block; }
+}
+.choix-parcours h2, .parcours-vendeur h2 { margin: 0 0 0.6rem; font-size: 1.45rem; letter-spacing: -0.03em; }
+.cartes-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.cartes-choix button {
+  text-align: left;
   background: #fff;
   border: 1px solid var(--ligne);
-  border-radius: 14px;
-  margin: 0 0 0.7rem;
-  padding: 0.15rem 0.9rem 0.15rem;
-}
-.tiroir-fiche[open] { padding-bottom: 0.85rem; }
-.tiroir-fiche summary {
+  border-radius: 16px;
+  min-height: 7.5rem;
+  padding: 1rem 1.05rem;
   cursor: pointer;
-  font-weight: 700;
-  color: var(--encre);
-  min-height: 44px;
-  display: flex;
-  align-items: center;
+  box-shadow: var(--ombre);
+}
+.cartes-choix strong { display: block; font-size: 1.15rem; letter-spacing: -0.02em; }
+.cartes-choix span { display: block; margin-top: 0.35rem; color: var(--texte-doux); font-size: 0.88rem; }
+.cartes-choix button:hover, .cartes-choix button:focus-visible { border-color: var(--rouge); }
+.ligne-changer { margin: 0 0 0.45rem; }
+.ligne-changer button {
+  border: 0;
+  background: transparent;
+  color: var(--texte-doux);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 0.2rem 0;
+  text-decoration: underline;
+}
+.parcours-vendeur {
+  background: #fff;
+  border: 1px solid var(--ligne);
+  border-radius: 16px;
+  padding: 1rem;
+  margin: 0 0 0.8rem;
+  box-shadow: var(--ombre);
+}
+.parcours-annonce {
+  background: #fff;
+  border: 1px solid var(--ligne);
+  border-radius: 16px;
+  padding: 1rem;
+  margin: 0 0 0.8rem;
+  box-shadow: var(--ombre);
+}
+.parcours-annonce h2 { margin: 0 0 0.3rem; font-size: 1.35rem; letter-spacing: -0.03em; }
+.ligne-lien { display: flex; gap: 0.5rem; align-items: center; }
+.ligne-lien input {
+  flex: 1;
+  min-height: 48px;
+  border: 1px solid #dbe3ec;
+  border-radius: 12px;
+  background: var(--champ);
+  padding: 0.4rem 0.75rem;
+}
+.libelle-indicatif { font-weight: 800; margin: 0.8rem 0 0.4rem; }
+.faits-lien { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin: 0.4rem 0; }
+.faits-lien div { background: var(--champ); border: 1px solid var(--ligne); border-radius: 12px; padding: 0.55rem 0.7rem; }
+.faits-lien span { display: block; color: var(--texte-doux); font-size: 0.75rem; }
+.faits-lien b { display: block; font-size: 1.02rem; }
+.absents-lien { margin: 0.4rem 0 0; padding-left: 1.1rem; color: var(--texte-doux); font-size: 0.88rem; }
+.offre-analyse { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--ligne); }
+.offre-analyse h3 { margin: 0.2rem 0 0.7rem; font-size: 1.15rem; }
+.affiner { margin-top: 0.9rem; }
+.affiner summary { cursor: pointer; color: var(--texte-doux); font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.affiner textarea { width: 100%; min-height: 8rem; margin-top: 0.4rem; }
+.badge-addenda { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: #e7f6ef; color: #047857; font-size: 0.72rem; font-weight: 700; }
+.alerte-annonce, .points-verifier { border: 1px solid #ead9b5; background: #fff8ee; border-radius: 12px; padding: 0.7rem 0.85rem; margin: 0.6rem 0; }
+.points-verifier h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+@media (max-width: 759px) {
+  .ligne-lien { flex-direction: column; align-items: stretch; }
+  .faits-lien, .cartes-choix { grid-template-columns: 1fr; }
+  .nav-tel { min-height: 44px; display: inline-flex; align-items: center; }
 }
 
 .disposition {

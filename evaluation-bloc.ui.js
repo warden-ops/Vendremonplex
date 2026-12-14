@@ -6,8 +6,14 @@ import {
   AIDES,
   TEXTE_DISCLAIMER,
   calculerDeal,
-  parseListing,
-  appliquerFiche,
+  parseAddenda,
+  appliquerAddenda,
+  lireLienAnnonce,
+  analyseIndicativeLien,
+  estimationVendeurRapide,
+  modeDepuisUrl,
+  construireLeadCalculateur,
+  envoyerLeadCalculateur,
   entreesVides,
   exempleParId,
   encoderEtat,
@@ -92,6 +98,49 @@ function optionsPassage() {
 
 function squelette() {
   return `
+    <section id="choix-parcours" class="choix-parcours pas-imprimer">
+      <h2>Vous êtes</h2>
+      <div class="cartes-choix">
+        <button type="button" id="choix-vendeur">
+          <strong>Propriétaire qui pense vendre</strong>
+          <span lang="en">Owner thinking of selling</span>
+        </button>
+        <button type="button" id="choix-investisseur">
+          <strong>Investisseur ou acheteur</strong>
+          <span lang="en">Investor or buyer</span>
+        </button>
+      </div>
+    </section>
+    <p id="ligne-changer" class="ligne-changer pas-imprimer" hidden><button type="button" id="btn-changer">Changer</button></p>
+    <section id="parcours-vendeur" class="parcours-vendeur pas-imprimer" hidden>
+      <h2>Votre immeuble</h2>
+      <p class="aide">Quatre renseignements suffisent pour une estimation indicative.</p>
+      <div class="grille cols-2">
+        <div class="champ"><label for="rap-ville">Ville</label><div class="saisie"><select id="rap-ville">${optionsVille()}</select></div></div>
+        <div class="champ"><label for="rap-nb">Nombre de logements</label><div class="saisie"><input id="rap-nb" inputmode="numeric" type="text" autocomplete="off"></div></div>
+        <div class="champ"><label for="rap-revenu">Revenus de loyers</label><div class="saisie"><span class="affixe">$</span><input id="rap-revenu" inputmode="decimal" type="text" autocomplete="off"><select id="rap-periode" aria-label="Période des revenus"><option value="mensuel">/ mois</option><option value="annuel">/ an</option></select></div></div>
+        <div class="champ"><label for="rap-taxes">Taxes municipales (facultatif)</label><div class="saisie"><span class="affixe">$</span><input id="rap-taxes" inputmode="decimal" type="text" autocomplete="off"><span class="affixe">/ an</span></div></div>
+      </div>
+      <div id="resultat-vendeur" hidden></div>
+      <section id="offre-vendeur" class="offre-analyse" hidden>
+        <p class="pourquoi">Ces quelques chiffres ne remplacent pas une lecture des baux et des comptes. L'équipe peut préparer l'analyse complète de votre immeuble.</p>
+        <h3>Recevez l'analyse complète de votre immeuble par l'Équipe Chiasson De Francesco</h3>
+        <form id="forme-vendeur" autocomplete="on">
+          <div class="grille cols-2">
+            <div class="champ"><label for="vend-prenom">Prénom</label><div class="saisie"><input id="vend-prenom" type="text" autocomplete="given-name" required></div></div>
+            <div class="champ"><label for="vend-courriel">Courriel</label><div class="saisie"><input id="vend-courriel" type="email" autocomplete="email" required></div></div>
+            <div class="champ"><label for="vend-telephone">Téléphone (facultatif)</label><div class="saisie"><input id="vend-telephone" type="tel" autocomplete="tel"></div></div>
+          </div>
+          <label class="case" for="vend-consentement"><input id="vend-consentement" type="checkbox" required><span>J'accepte que l'Équipe Chiasson De Francesco utilise ces renseignements pour me transmettre l'analyse de mon immeuble.</span></label>
+          <div class="ligne-boutons"><button type="submit" class="bouton">Recevoir l'analyse</button></div>
+          <p id="vend-etat" class="aide" role="status"></p>
+        </form>
+      </section>
+      <details id="affiner-vendeur" class="affiner">
+        <summary>Affiner moi-même (facultatif)</summary>
+        <p class="aide">Le calculateur détaillé reprend vos chiffres. Les autres postes restent à leur valeur estimée tant que vous ne les changez pas.</p>
+      </details>
+    </section>
     <div class="barre-controle pas-imprimer">
       <div class="modes" role="radiogroup" aria-label="Mode du calculateur">
         <button type="button" id="mode-vendeur" role="radio" aria-checked="true" aria-label="Mode Vendeur, valeur et produit net">Mode Vendeur</button>
@@ -105,27 +154,53 @@ function squelette() {
     </div>
     <div id="bande-kpi" class="bande-kpi pas-imprimer" aria-live="polite"></div>
     <p id="banniere-exemple" class="banniere-exemple" hidden>Exemple chargé. Les chiffres servent à voir l'outil. Remplacez-les par ceux de l'immeuble.</p>
-    <details class="tiroir-fiche pas-imprimer">
-      <summary id="titre-fiche">Coller une fiche Centris ou le texte d'une annonce (remplissage automatique)</summary>
-      <p class="aide">Collez le texte français ou anglais d'une fiche Centris ou d'une annonce. Seuls les champs reconnus sont remplis.</p>
-      <p class="aide" lang="en">Paste the French or English text of a Centris listing or an ad. Only recognized fields are filled in.</p>
-      <textarea id="fiche" aria-label="Texte français ou anglais d'une fiche Centris ou d'une annonce" title="Paste a Centris listing or the text of an ad (automatic fill)"></textarea>
-      <div class="ligne-boutons"><button type="button" class="bouton" id="btn-fiche">Analyser la fiche</button></div>
-      <p id="fiche-resume" class="fiche-resume" hidden></p>
-    </details>
+    <section class="parcours-annonce tiroir-fiche pas-imprimer" id="parcours-annonce">
+      <h2>Collez le lien de l'annonce</h2>
+      <p class="aide">Une seule étape. Le lien suffit pour une estimation indicative. Rien n'est téléchargé.</p>
+      <div class="ligne-lien">
+        <label class="visually-hidden" for="lien-annonce">Lien de l'annonce</label>
+        <input id="lien-annonce" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+        <button type="button" class="bouton" id="btn-analyser">Analyser</button>
+      </div>
+      <p id="lien-annonce-etat" class="aide" role="status"></p>
+      <div id="resultat-lien" hidden></div>
+      <section id="offre-analyse" class="offre-analyse" hidden>
+        <p class="pourquoi">Le lien ne contient ni le prix ni les loyers de cet immeuble. L'équipe peut préparer l'analyse complète à partir de l'annonce.</p>
+        <h3>Recevez l'analyse complète de cet immeuble par l'Équipe Chiasson De Francesco</h3>
+        <form id="forme-analyse" autocomplete="on">
+          <div class="grille cols-2">
+            <div class="champ"><label for="lead-prenom">Prénom</label><div class="saisie"><input id="lead-prenom" name="prenom" type="text" autocomplete="given-name" required></div></div>
+            <div class="champ"><label for="lead-courriel">Courriel</label><div class="saisie"><input id="lead-courriel" name="courriel" type="email" autocomplete="email" required></div></div>
+            <div class="champ"><label for="lead-telephone">Téléphone (facultatif)</label><div class="saisie"><input id="lead-telephone" name="telephone" type="tel" autocomplete="tel"></div></div>
+          </div>
+          <label class="case" for="lead-consentement"><input id="lead-consentement" type="checkbox" required><span>J'accepte que l'Équipe Chiasson De Francesco utilise ces renseignements pour me transmettre l'analyse de cet immeuble.</span></label>
+          <div class="ligne-boutons"><button type="submit" class="bouton">Recevoir l'analyse</button></div>
+          <p id="lead-etat" class="aide" role="status"></p>
+        </form>
+      </section>
+      <details id="affiner" class="affiner">
+        <summary>Affiner moi-même (facultatif)</summary>
+        <label for="addenda">Collez la section Addenda de l'annonce (et Inclusions/Exclusions si utile)</label>
+        <p class="aide">Sélectionnez le texte de l'Addenda sur l'annonce, copiez, collez ici. <span lang="en">Select the Addenda text on the listing, copy it, and paste it here.</span></p>
+        <textarea id="addenda" aria-label="Section Addenda de l'annonce"></textarea>
+        <div class="ligne-boutons"><button type="button" class="bouton" id="btn-addenda">Lire l'addenda</button></div>
+        <div id="issu-addenda"></div>
+      </details>
+    </section>
     <div class="disposition">
       <form id="form-calc" class="colonne-formulaire pas-imprimer" autocomplete="off">
         <details class="bloc" open>
-          <summary>Immeuble</summary>
+          <summary>Votre immeuble</summary>
+          <p class="aide">Commencez par la ville, le nombre de logements et le loyer de chacun. Ce que vous ne connaissez pas peut rester vide ou à la valeur estimée.</p>
           <div class="grille cols-2">
             ${champTexte("nomAnalyse", "Nom de l'analyse", 'maxlength="80"')}
-            ${champTexte("municipalite", "Municipalité", 'maxlength="80"')}
+            ${champTexte("municipalite", "Adresse ou ville", 'maxlength="80"')}
             <div class="champ"><label for="f_ville">Ville de référence (loyers et droits de mutation)</label><div class="saisie"><select id="f_ville" name="ville">${optionsVille()}</select></div></div>
-            <label class="case" for="f_constructionNeuve"><input id="f_constructionNeuve" name="constructionNeuve" type="checkbox"><span>Construction neuve (le palier APH Select 50 points peut aller jusqu'à 95 % du coût)</span></label>
+            <label class="case seulement-investisseur" for="f_constructionNeuve"><input id="f_constructionNeuve" name="constructionNeuve" type="checkbox"><span>Construction neuve (le palier APH Select 50 points peut aller jusqu'à 95 % du coût)</span></label>
           </div>
         </details>
         <details class="bloc" open>
-          <summary>Loyers actuels et loyers potentiels</summary>
+          <summary>Logements et loyers</summary>
           <div class="table-wrap">
             <table class="table-loyers">
               <thead><tr><th>Type</th><th>Nombre</th><th>Loyer actuel</th><th>Loyer potentiel ${aide("loyerPotentiel")}</th><th>J'habite</th><th></th></tr></thead>
@@ -142,26 +217,36 @@ function squelette() {
           <div class="grille cols-2">
             <div class="champ"><div class="avec-aide"><label for="f_anneePassage">Année de passage aux loyers potentiels</label>${aide("anneePassage")}</div><div class="saisie"><select id="f_anneePassage" name="anneePassage">${optionsPassage()}</select></div></div>
             ${champ("autresRev", "Autres revenus ($/an)")}
-            ${champ("inoc", "Inoccupation et mauvaises créances (%)")}
+            ${champ("inoc", "Inoccupation et mauvaises créances (%, estimé)")}
           </div>
           <p class="aide" id="note-occupant">« J'habite un logement » sert aux immeubles de 2 à 4 logements. ${AIDES.occupant}</p>
         </details>
         <details class="bloc" open>
-          <summary>Dépenses</summary>
+          <summary>Dépenses que vous connaissez</summary>
           <div class="grille cols-2">
             ${champ("taxesMun", "Taxes municipales ($/an)")}
             ${champ("taxesScol", "Taxes scolaires ($/an)")}
             ${champ("assur", "Assurances ($/an)")}
             ${champ("energie", "Énergie ($/an)")}
             ${champ("entretien", "Entretien ($/an)")}
-            ${champ("reserve", "Réserve de remplacement ($/an)")}
+            ${champ("reserve", "Réserve de remplacement ($/an, estimé)")}
             ${champ("autres", "Autres dépenses ($/an)")}
-            ${champ("gestion", "Gestion (% du revenu effectif)")}
+            ${champ("gestion", "Gestion (% du revenu effectif, estimé)")}
           </div>
-          <label class="case" for="f_normaliser"><input id="f_normaliser" name="normaliser" type="checkbox"><span>Normaliser les dépenses pour 5 logements et plus (normes SCHL / APH Select) ${aide("normaliser")}</span></label>
-          ${champ("ratioNorme", "Ratio plancher des dépenses (% du revenu effectif)")}
+          <div class="seulement-investisseur">
+            <label class="case" for="f_normaliser"><input id="f_normaliser" name="normaliser" type="checkbox"><span>Normaliser les dépenses pour 5 logements et plus (normes SCHL / APH Select) ${aide("normaliser")}</span></label>
+            ${champ("ratioNorme", "Ratio plancher des dépenses (% du revenu effectif, estimé)")}
+          </div>
         </details>
         <details class="bloc" open>
+          <summary>Évaluation municipale (rôle), si vous la connaissez</summary>
+          <p class="aide">Facultatif. Laissez vide si vous n'avez pas le rôle.</p>
+          <div class="grille cols-2">
+            ${champ("evalTerrain", "Évaluation municipale — terrain ($)")}
+            ${champ("evalBat", "Évaluation municipale — bâtiment ($)")}
+          </div>
+        </details>
+        <details class="bloc bloc-investisseur">
           <summary>Acquisition et financement</summary>
           <div class="grille cols-2">
             ${champ("prix", "Prix d'achat ou prix demandé ($)")}
@@ -169,7 +254,7 @@ function squelette() {
             <label class="case" for="f_renovationsFinancees"><input id="f_renovationsFinancees" name="renovationsFinancees" type="checkbox"><span>Travaux financés (sinon payés comptant)</span></label>
             ${champ("arv", "Valeur après travaux ($)", "arv")}
             ${champ("misePct", "Mise de fonds (%)")}
-            ${champ("taux", "Taux d'intérêt (%)")}
+            ${champ("taux", "Taux d'intérêt (%, estimé)")}
             ${champ("amort", "Amortissement (années)")}
             <div class="champ"><label for="f_frequence">Fréquence des versements</label><div class="saisie"><select id="f_frequence" name="frequence"><option value="mensuel">Mensuel</option><option value="bihebdo">Aux deux semaines</option><option value="accelere-bihebdo">Accéléré aux deux semaines</option><option value="hebdo">Hebdomadaire</option></select></div></div>
             <div class="champ"><label for="f_programmeRetenu">Scénario de financement des indicateurs</label><div class="saisie"><select id="f_programmeRetenu" name="programmeRetenu"><option value="saisi">Financement saisi (sans prime)</option><option value="aph50">APH Select — 50 points</option><option value="aph70">APH Select — 70 points</option><option value="aph100">APH Select — 100 points</option><option value="schl">SCHL Standard</option><option value="conv">Conventionnel</option></select></div></div>
@@ -180,7 +265,7 @@ function squelette() {
           <p class="aide">${AIDES.dmi}</p>
         </details>
         <details class="bloc">
-          <summary>Hypothèses de projection (horizon de 3 à 20 ans)</summary>
+          <summary>Hypothèses de projection (estimées, horizon de 3 à 20 ans)</summary>
           <div class="grille cols-2">
             ${champ("croissLoyers", "Croissance des loyers (%/an)")}
             ${champ("croissDep", "Croissance des dépenses (%/an)")}
@@ -209,9 +294,7 @@ function squelette() {
             ${champ("mrnB", "MRN — bas", "mrn")}
             ${champ("mrnC", "MRN — central")}
             ${champ("mrnH", "MRN — haut")}
-            ${champ("evalTerrain", "Évaluation municipale — terrain ($)")}
-            ${champ("evalBat", "Évaluation municipale — bâtiment ($)")}
-            ${champ("facteur", "Facteur comparatif (0 = celui de la ville)")}
+            ${champ("facteur", "Facteur comparatif (estimé : celui de la ville si 0)")}
           </div>
         </details>
         <details class="bloc" id="bloc-vente">
@@ -335,6 +418,7 @@ function peindreChamps() {
     else el.value = etat[el.name] == null ? "" : String(etat[el.name]);
   }
   peindreUnites();
+  marquerAddenda();
 }
 
 function lireChamp(el) {
@@ -371,11 +455,235 @@ function lireChamp(el) {
   else etat[el.name] = num(el.value);
 }
 
+function marquerAddenda() {
+  document.querySelectorAll(".badge-addenda").forEach((el) => el.remove());
+  const cles = new Set(etat.champsAddenda || []);
+  if (cles.has("unites")) {
+    const sommaire = document.querySelector("#corps-unites")?.closest("details")?.querySelector("summary");
+    if (sommaire && !sommaire.querySelector(".badge-addenda")) {
+      const badge = document.createElement("span");
+      badge.className = "badge-addenda";
+      badge.textContent = "tiré de l'addenda";
+      sommaire.append(" ", badge);
+    }
+  }
+  for (const cle of cles) {
+    if (cle === "unites") continue;
+    const label = document.querySelector(`label[for="f_${cle}"]`);
+    if (!label || label.querySelector(".badge-addenda")) continue;
+    const badge = document.createElement("span");
+    badge.className = "badge-addenda";
+    badge.textContent = "tiré de l'addenda";
+    label.append(" ", badge);
+  }
+}
+
+function peindreIssuAddenda(parsed) {
+  const hote = $("issu-addenda");
+  if (!hote) return;
+  if (!parsed) { hote.innerHTML = ""; return; }
+  if (parsed.coupe) {
+    hote.innerHTML = `<p class="alerte-annonce">${esc(parsed.messageCoupe)}</p>`;
+    return;
+  }
+  const groupe = parsed.venteGroupee && parsed.venteGroupee.immeubles?.length
+    ? `<div class="alerte-annonce"><strong>Vente groupée : ${parsed.venteGroupee.immeubles.length} immeubles doivent être vendus ensemble</strong><ul>${parsed.venteGroupee.immeubles.map((ligne) => `<li>${esc(ligne)}</li>`).join("")}</ul></div>`
+    : "";
+  const depenses = parsed.depensesAVenir
+    ? `<p class="alerte-annonce">Dépenses à venir : les montants ne sont pas dans l'addenda. Les dépenses restent aux valeurs estimées par défaut.</p>`
+    : "";
+  const points = (parsed.points || []).length
+    ? `<div class="points-verifier"><h3>Points à vérifier</h3><ul>${parsed.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`
+    : "";
+  const loyers = (parsed.loyers || []).filter((l) => l.montant > 0);
+  const sommaire = loyers.length
+    ? `<p class="aide">${loyers.length} logement(s) reconnu(s), ${loyers.map((l) => `${esc(l.type)} ${String(l.montant).replace(".", ",")} $`).join(", ")}. Total ${String(parsed.mensuel).replace(".", ",")} $ / mois.</p>`
+    : "";
+  hote.innerHTML = `${groupe}${depenses}${sommaire}${points}`;
+}
+
+function analyserLien() {
+  const lien = lireLienAnnonce($("lien-annonce").value);
+  const etatLien = $("lien-annonce-etat");
+  const boite = $("resultat-lien");
+  const offre = $("offre-analyse");
+  if (!lien.ok) {
+    etatLien.textContent = "Collez le lien complet de l'annonce. Il commence par https.";
+    boite.hidden = true;
+    offre.hidden = true;
+    return;
+  }
+  etat.ville = lien.villeId || etat.ville;
+  etat.municipalite = [lien.villeNom, lien.quartier].filter(Boolean).join(" — ").slice(0, 80);
+  etat.typeAnnonce = lien.typeAnnonce || "";
+  etat.quartier = lien.quartier || "";
+  etat.noInscription = lien.noInscription || "";
+  etat.urlAnnonce = lien.url || "";
+  etat.nomAnalyse = [lien.typeAnnonce, lien.villeNom].filter(Boolean).join(", ").slice(0, 80);
+  if (lien.nb) {
+    etat.unites = Array.from({ length: lien.nb }, () => ({ type: "Logement", nombre: 1, actuel: 0, potentiel: 0, occupe: false }));
+  }
+  if (lien.villeId && PARAMETERS.villes[lien.villeId]) etat.inoc = PARAMETERS.villes[lien.villeId].inoc.value;
+  const lecture = analyseIndicativeLien(lien);
+  const ligne = (items) => items.map((item) => `<div><span>${esc(item.libelle)}</span><b>${esc(item.valeur)}</b>${item.note ? `<p class="aide">${esc(item.note)}</p>` : ""}</div>`).join("");
+  boite.innerHTML = `
+    <p class="libelle-indicatif">${esc(lecture.libelle)}</p>
+    <div class="faits-lien">${ligne(lecture.faits)}</div>
+    ${lecture.references.length ? `<div class="faits-lien references-lien">${ligne(lecture.references)}</div>` : ""}
+    <ul class="absents-lien">${lecture.absents.map((texte) => `<li>${esc(texte)}</li>`).join("")}</ul>`;
+  boite.hidden = false;
+  offre.hidden = false;
+  etatLien.textContent = "";
+  peindreChamps();
+  recalculer();
+}
+
+async function envoyerAnalyseAnnonce(ev) {
+  ev.preventDefault();
+  const statut = $("lead-etat");
+  const construit = construireLeadCalculateur({
+    prenom: $("lead-prenom").value,
+    nomFacultatif: true,
+    courriel: $("lead-courriel").value,
+    telephone: $("lead-telephone").value,
+    consentement: $("lead-consentement").checked,
+    mode: "investisseur",
+  }, calculerDeal(etat), { source: "vendremonplex – investisseur" });
+  if (!construit.ok) {
+    statut.textContent = construit.erreurs[0] || "Le formulaire est incomplet.";
+    return;
+  }
+  statut.textContent = "Envoi en cours.";
+  const rep = await envoyerLeadCalculateur(construit.payload);
+  statut.textContent = rep.envoye
+    ? "C'est envoyé. L'équipe peut préparer l'analyse complète de cet immeuble."
+    : "L'envoi n'a pas abouti. Vous pouvez appeler le 819-919-4631 ou écrire à info@vendremonplex.com.";
+}
+
+function lireAddendaColle() {
+  const parsed = parseAddenda($("addenda").value);
+  peindreIssuAddenda(parsed);
+  if (!parsed.coupe) {
+    etat = appliquerAddenda(etat, parsed);
+    peindreChamps();
+    marquerAddenda();
+    recalculer();
+  }
+}
+
+const CLE_PARCOURS = "vendremonplex.parcours";
+
+function revenuAnnuelSaisi() {
+  const montant = num($("rap-revenu").value);
+  if (!(montant > 0)) return 0;
+  return $("rap-periode").value === "annuel" ? montant : montant * 12;
+}
+
+function synchroniserVendeurRapide() {
+  const ville = $("rap-ville").value;
+  const nb = Math.max(0, Math.round(num($("rap-nb").value)));
+  const annuel = revenuAnnuelSaisi();
+  const taxes = Math.max(0, num($("rap-taxes").value));
+  const mensuelPorte = nb > 0 && annuel > 0 ? annuel / 12 / nb : 0;
+  etat.ville = ville || etat.ville;
+  etat.municipalite = PARAMETERS.villes[etat.ville]?.nom || "";
+  if (PARAMETERS.villes[etat.ville]) etat.inoc = PARAMETERS.villes[etat.ville].inoc.value;
+  etat.taxesMun = taxes;
+  if (nb > 0) {
+    etat.unites = [{ type: "Logement", nombre: nb, actuel: Math.round(mensuelPorte * 100) / 100, potentiel: 0, occupe: false }];
+  }
+  const lecture = estimationVendeurRapide({ ville: etat.ville, nb, revenuAnnuel: annuel, taxesMun: taxes });
+  const boite = $("resultat-vendeur");
+  const offre = $("offre-vendeur");
+  const pret = lecture.revenuAnnuel != null && lecture.logements;
+  if (!pret) {
+    boite.hidden = true;
+    offre.hidden = true;
+    return;
+  }
+  const argentLocal = (v) => v == null ? "n.d." : argentDe(v);
+  boite.innerHTML = `
+    <p class="libelle-indicatif">${esc(lecture.libelle)}</p>
+    <p class="aide">${esc(lecture.avertissement)}</p>
+    <div class="faits-lien">
+      <div><span>Revenu de loyers</span><b>${argentLocal(lecture.revenuAnnuel)} / an</b></div>
+      <div><span>Logements</span><b>${esc(String(lecture.logements))}</b></div>
+      ${lecture.inoc != null ? `<div><span>Inoccupation de la ville</span><b>${esc(String(lecture.inoc).replace(".", ","))} %</b><p class="aide">Taux déjà dans l'outil pour cette ville. Ce n'est pas le taux de votre immeuble.</p></div>` : ""}
+      ${lecture.apresInoc != null ? `<div><span>Revenu après cette inoccupation</span><b>${argentLocal(lecture.apresInoc)}</b></div>` : ""}
+      ${lecture.taxes != null ? `<div><span>Taxes municipales</span><b>${argentLocal(lecture.taxes)}</b></div>` : ""}
+      ${lecture.apresTaxes != null ? `<div><span>Après inoccupation et taxes</span><b>${argentLocal(lecture.apresTaxes)}</b></div>` : ""}
+    </div>
+    <p class="alerte-annonce"><strong>Fourchette de valeur non affichée.</strong> ${esc(lecture.manques.join(" "))}</p>`;
+  boite.hidden = false;
+  offre.hidden = false;
+  peindreChamps();
+  recalculer();
+}
+
+function appliquerParcours(suivant, memoriser) {
+  const choix = suivant === "investisseur" ? "investisseur" : "vendeur";
+  if (memoriser) {
+    try { localStorage.setItem(CLE_PARCOURS, choix); } catch { /* appareil sans stockage */ }
+  }
+  $("calculateur").dataset.parcours = choix;
+  $("choix-parcours").hidden = true;
+  $("ligne-changer").hidden = false;
+  $("banniere-exemple").hidden = true;
+  $("parcours-vendeur").hidden = choix !== "vendeur";
+  $("parcours-annonce").hidden = choix !== "investisseur";
+  fixerMode(choix);
+}
+
+function revenirAuChoix() {
+  try { localStorage.removeItem(CLE_PARCOURS); } catch { /* appareil sans stockage */ }
+  const url = new URL(window.location.href);
+  url.searchParams.delete("mode");
+  history.replaceState(null, "", url.pathname + url.search + url.hash);
+  $("calculateur").dataset.parcours = "";
+  $("choix-parcours").hidden = false;
+  $("ligne-changer").hidden = true;
+  $("parcours-vendeur").hidden = true;
+  $("parcours-annonce").hidden = true;
+  $("calculateur").classList.remove("montre-precision");
+}
+
+async function envoyerAnalyseVendeur(ev) {
+  ev.preventDefault();
+  synchroniserVendeurRapide();
+  const statut = $("vend-etat");
+  const construit = construireLeadCalculateur({
+    prenom: $("vend-prenom").value,
+    nomFacultatif: true,
+    courriel: $("vend-courriel").value,
+    telephone: $("vend-telephone").value,
+    consentement: $("vend-consentement").checked,
+    mode: "vendeur",
+  }, calculerDeal(etat), { source: "vendremonplex – vendeur" });
+  if (!construit.ok) {
+    statut.textContent = construit.erreurs[0] || "Le formulaire est incomplet.";
+    return;
+  }
+  statut.textContent = "Envoi en cours.";
+  const rep = await envoyerLeadCalculateur(construit.payload);
+  statut.textContent = rep.envoye
+    ? "C'est envoyé. L'équipe peut préparer l'analyse complète de votre immeuble."
+    : "L'envoi n'a pas abouti. Vous pouvez appeler le 819-919-4631 ou écrire à info@vendremonplex.com.";
+}
+
 function fixerMode(suivant) {
   mode = suivant === "investisseur" ? "investisseur" : "vendeur";
   $("calculateur").dataset.mode = mode;
   $("mode-vendeur").setAttribute("aria-checked", mode === "vendeur" ? "true" : "false");
   $("mode-investisseur").setAttribute("aria-checked", mode === "investisseur" ? "true" : "false");
+  const tiroir = document.querySelector(".tiroir-fiche");
+  if (tiroir && mode !== "investisseur") {
+    const affiner = $("affiner");
+    if (affiner) affiner.removeAttribute("open");
+    $("calculateur").classList.remove("montre-precision");
+  }
+  if (mode === "investisseur") {
+    document.querySelectorAll(".bloc-investisseur").forEach((bloc) => bloc.setAttribute("open", ""));
+  }
   if (resultat) {
     peindreBande(resultat);
     annoncer(resultat);
@@ -960,25 +1268,44 @@ function demarrer() {
     peindreUnites();
     planifier();
   });
-  $("btn-fiche").addEventListener("click", () => {
-    const fiche = parseListing($("fiche").value);
-    const resume = $("fiche-resume");
-    resume.hidden = false;
-    if (fiche.vide) {
-      resume.textContent = "Aucun champ reconnu. Collez le prix, le nombre de logements ou les loyers, les taxes et la municipalité.";
-      return;
-    }
-    etat = appliquerFiche(etat, fiche);
-    resume.textContent = fiche.resume;
-    $("banniere-exemple").hidden = true;
-    peindreChamps();
-    recalculer();
+  $("choix-vendeur").addEventListener("click", () => appliquerParcours("vendeur", true));
+  $("choix-investisseur").addEventListener("click", () => appliquerParcours("investisseur", true));
+  $("btn-changer").addEventListener("click", revenirAuChoix);
+  ["rap-ville", "rap-nb", "rap-revenu", "rap-periode", "rap-taxes"].forEach((id) => {
+    $(id).addEventListener("input", synchroniserVendeurRapide);
+    $(id).addEventListener("change", synchroniserVendeurRapide);
+  });
+  $("forme-vendeur").addEventListener("submit", envoyerAnalyseVendeur);
+  $("affiner-vendeur").addEventListener("toggle", () => {
+    $("calculateur").classList.toggle("montre-precision", $("affiner-vendeur").open && mode === "vendeur");
+  });
+  const modeUrl = modeDepuisUrl(window.location.search);
+  let modeMem = "";
+  try { modeMem = localStorage.getItem(CLE_PARCOURS) || ""; } catch { modeMem = ""; }
+  const depart = modeUrl || (modeMem === "vendeur" || modeMem === "investisseur" ? modeMem : "");
+  if (depart) appliquerParcours(depart, Boolean(modeUrl));
+  $("btn-analyser").addEventListener("click", analyserLien);
+  $("lien-annonce").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") { ev.preventDefault(); analyserLien(); }
+  });
+  $("forme-analyse").addEventListener("submit", envoyerAnalyseAnnonce);
+  $("btn-addenda").addEventListener("click", lireAddendaColle);
+  $("affiner").addEventListener("toggle", () => {
+    $("calculateur").classList.toggle("montre-precision", $("affiner").open && mode === "investisseur");
   });
   $("btn-ex-4").addEventListener("click", () => charger(exempleParId("4plex-sherbrooke"), true));
   $("btn-ex-6").addEventListener("click", () => charger(exempleParId("6plex-estrie"), true));
   $("btn-reset").addEventListener("click", () => {
-    $("fiche").value = "";
-    $("fiche-resume").hidden = true;
+    const lienChamp = $("lien-annonce");
+    if (lienChamp) lienChamp.value = "";
+    const addendaChamp = $("addenda");
+    if (addendaChamp) addendaChamp.value = "";
+    const issu = $("issu-addenda");
+    if (issu) issu.innerHTML = "";
+    const resultatLien = $("resultat-lien");
+    if (resultatLien) resultatLien.hidden = true;
+    const offre = $("offre-analyse");
+    if (offre) offre.hidden = true;
     charger(entreesVides(), false);
     $("lien-etat").textContent = "Champs remis à zéro.";
   });

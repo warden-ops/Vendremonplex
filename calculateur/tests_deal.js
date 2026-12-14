@@ -5,6 +5,13 @@ import { join } from "node:path";
 import {
   calculerDeal,
   parseListing,
+  parseAddenda,
+  appliquerAddenda,
+  lireLienAnnonce,
+  analyseIndicativeLien,
+  estimationVendeurRapide,
+  modeDepuisUrl,
+  getListingData,
   appliquerFiche,
   entreesVides,
   exempleParId,
@@ -121,6 +128,132 @@ await t("fiche anglaise : prix, triplex, Magog, revenus et dépenses", () => {
   assert.equal(f.champs.evalMunicipale, 410000);
   assert.equal(f.champs.evalTerrain, 90000);
   assert.equal(f.champs.evalBatiment, 320000);
+});
+
+await t("parcours vendeur rapide : pas de fourchette tant que le TGA de marché manque", () => {
+  assert.equal(modeDepuisUrl("?mode=vendeur"), "vendeur");
+  assert.equal(modeDepuisUrl("mode=investisseur"), "investisseur");
+  assert.equal(modeDepuisUrl("?mode=autre"), "");
+  const lecture = estimationVendeurRapide({ ville: "sherbrooke", nb: 5, revenuAnnuel: 60000, taxesMun: 8000 });
+  assert.equal(lecture.fourchette, null);
+  assert.equal(lecture.libelle, "Estimation indicative");
+  assert.ok(Math.abs(lecture.apresInoc - 60000 * (1 - 2.7 / 100)) < 0.01);
+  assert.ok(lecture.apresTaxes < lecture.apresInoc);
+  assert.ok(lecture.manques.some((t) => /TGA de marché/.test(t)));
+  assert.match(lecture.avertissement, /avis de valeur marchande/);
+  assert.match(lecture.avertissement, /évaluation agréée/);
+});
+
+await t("lien d'annonce : type, logements, ville, quartier et numéro, sans téléchargement", () => {
+  const url = "https://www.centris.ca/fr/quintuplex~a-vendre~sherbrooke-les-nations/9092129";
+  const lien = lireLienAnnonce(url);
+  assert.equal(lien.ok, true);
+  assert.equal(lien.typeAnnonce, "Quintuplex");
+  assert.equal(lien.nb, 5);
+  assert.equal(lien.villeId, "sherbrooke");
+  assert.equal(lien.villeNom, "Sherbrooke");
+  assert.equal(lien.quartier, "Les Nations");
+  assert.equal(lien.noInscription, "9092129");
+  assert.equal(lien.donnees, null);
+  assert.equal(getListingData("9092129"), null);
+  const lecture = analyseIndicativeLien(lien);
+  assert.equal(lecture.libelle, "Estimation indicative, à préciser");
+  assert.ok(lecture.faits.some((f) => f.valeur === "Quintuplex"));
+  assert.ok(lecture.references.some((f) => /712/.test(f.valeur)));
+  assert.ok(lecture.absents.some((t) => /prix demandé/i.test(t)));
+  assert.ok(lecture.absents.some((t) => /TGA/i.test(t)));
+  assert.equal(lireLienAnnonce("pas un lien").ok, false);
+});
+
+const ADDENDA_REEL = `
+Addenda
+Détails sur les logements:
+#101: 4 1/2 loué 1050$ / mois
+#103: 4 1/2 loué 1108$ / mois
+#105: 4 1/2 loué 995$ / mois
+#107: 4 1/2 loué 1213$ / mois. Aménagé sur 2 étages incluant 1 salle de bain + 1 salle d'eau.
+#109: 5 1/2 loué 1119,50$ / mois. Aménagé sur 2 étages incluant 1 salle de bain + 1 salle d'eau.
+
+- Baux renouvelés jusqu'au 30 juin 2027. Le logement 107 pourrait toutefois être disponible pour l'acheteur dès l'acte de vente.
+- Internet inclus dans les loyers.
+- Chaque locataire assume les frais de chauffage, d'électricité et d'eau chaude.
+- Installation laveuse et sécheuse dans chacun des logements.
+- Espace au sous-sol à la disposition du propriétaire, comprenant les chauffe-eau et une aire de rangement.
+- Selon les déclarations des vendeurs, des rénovations majeures ont été effectuées en 2015 : configuration et finition intérieure des logements.
+
+** Les 3 immeubles suivants doivent être vendus en même temps. La vente comprendra donc les 3 immeubles:
+1. 12-22 rue des Érables, Sherbrooke, J1H 1A1 Cadastre: 2 000 001. MLS: 10000001
+2. 100 à 108 rue du Parc, Sherbrooke, QC, J1H 1B2. Cadastre: 2 000 002. MLS: 10000002
+3. 45-55 rue des Pins, Sherbrooke, QC, J1H 1C3. Cadastre: 2 000 003. MLS: 10000003
+
+** Les montants des dépenses seront ajoutés sous peu.
+Inclusions et exclusions
+Inclus : Ce qui est inclus dans les baux, mais sans garantie de fonctionnement.
+Exclus : Tout ce qui appartient aux locataires.
+Voir plus
+Voir moins
+`;
+
+await t("addenda au format réel : cinq loyers, baux, vente groupée, sans montant inventé", () => {
+  const p = parseAddenda(ADDENDA_REEL);
+  assert.equal(p.coupe, false);
+  assert.equal(p.loyers.length, 5);
+  assert.deepEqual(p.loyers.map((l) => l.montant), [1050, 1108, 995, 1213, 1119.5]);
+  assert.deepEqual(p.loyers.map((l) => l.type), ["4 ½", "4 ½", "4 ½", "4 ½", "5 ½"]);
+  assert.equal(p.mensuel, 5485.5);
+  assert.equal(p.annuel, 65826);
+  assert.equal(p.echeance, "2027-06-30");
+  assert.equal(p.logementAcheteur, "107");
+  assert.equal(p.locatairesEnergie, true);
+  assert.equal(p.internetInclus, true);
+  assert.equal(p.depensesAVenir, true);
+  assert.equal(p.venteGroupee.immeubles.length, 3);
+  assert.match(p.venteGroupee.immeubles[0], /Érables/);
+  assert.ok(p.points.some((t) => /2015/.test(t)));
+  assert.ok(p.points.some((t) => /sans garantie de fonctionnement/i.test(t)));
+  assert.equal(p.depenses.energie, undefined);
+  const e = appliquerAddenda(entreesVides(), p);
+  assert.equal(e.unites.length, 5);
+  assert.equal(e.unites[4].actuel, 1119.5);
+  assert.ok(e.champsAddenda.includes("unites"));
+  assert.equal(e.echeanceBaux, "2027-06-30");
+  assert.equal(e.depensesAVenir, true);
+});
+
+await t("addenda coupé et voir plus : avertissement, sans conclure sur un extrait", () => {
+  const coupe = parseAddenda("#103: 4 1/2 loué 1108$ / mois...");
+  assert.equal(coupe.coupe, true);
+  assert.match(coupe.messageCoupe, /Voir plus/);
+  const inchange = appliquerAddenda(entreesVides(), coupe);
+  assert.equal(inchange.unites[0].actuel, 0);
+  const avecBoutons = parseAddenda("#101: 4 1/2 loué 1050$ / mois\nVoir plus\n#103: 4 1/2 loué 1108$ / mois\nVoir moins\nInclusions et exclusions\nInclus : électros, sans garantie de fonctionnement.");
+  assert.equal(avecBoutons.loyers.length, 2);
+  assert.equal(avecBoutons.loyers[1].montant, 1108);
+});
+
+await t("addendas variés : phrase française, anglais, chauffage inclus, dépenses chiffrées", () => {
+  const phrase = parseAddenda("Le 4 ½ est loué 980 $ par mois et le 5 ½ est loué 1 150 $ par mois. Stationnement : 75 $ / mois. Chauffage inclus. Vente sans garantie légale. Succession.");
+  assert.deepEqual(phrase.loyers.map((l) => l.montant), [980, 1150]);
+  assert.equal(phrase.autresRev, 900);
+  assert.equal(phrase.chauffageInclus, true);
+  assert.ok(phrase.points.some((t) => /garantie légale/i.test(t)));
+  assert.ok(phrase.points.some((t) => /Succession/i.test(t)));
+  const anglais = parseAddenda("Unit 1 (3 1/2) rented at $900 per month. Unit 2 (4 1/2) rented at $1,150 per month. Leases renewed until June 30, 2026. Heating included.");
+  assert.equal(anglais.loyers.length, 2);
+  assert.equal(anglais.loyers[0].montant, 900);
+  assert.equal(anglais.loyers[0].type, "3 ½");
+  assert.equal(anglais.echeance, "2026-06-30");
+  const depenses = parseAddenda("#12: 4 1/2 loué 1000$ / mois\n#14: 4 1/2 vacant\nTaxes municipales : 4 200 $\nTaxes scolaires : 480 $\nAssurances : 1 600 $\nDéneigement : 900 $");
+  assert.equal(depenses.loyers.filter((l) => l.montant > 0).length, 1);
+  assert.ok(depenses.loyers.some((l) => l.vacant));
+  assert.equal(depenses.depenses.taxesMun, 4200);
+  assert.equal(depenses.depenses.taxesScol, 480);
+  assert.equal(depenses.depenses.assur, 1600);
+  assert.equal(depenses.depenses.entretien, 900);
+  const applique = appliquerAddenda(entreesVides(), depenses);
+  assert.equal(applique.taxesMun, 4200);
+  assert.ok(applique.champsAddenda.includes("taxesMun"));
+  assert.equal(applique.unites.length, 1);
 });
 
 await t("duplex / 6 plex : le nombre de logements suit le libellé quand les loyers ne sont pas détaillés", () => {
@@ -435,9 +568,19 @@ await t("evaluation-bloc.html : JSON-LD valide, CSP, canonique et FAQ visibles",
   assert.match(html, /819-919-4631/);
   assert.match(html, /info@vendremonplex\.com/);
   assert.doesNotMatch(html, /id="formulaire-lead"/);
-  assert.match(ui, /Coller une fiche Centris ou le texte d'une annonce \(remplissage automatique\)/);
-  assert.match(ui, /Collez le texte français ou anglais d'une fiche Centris ou d'une annonce\. Seuls les champs reconnus sont remplis\./);
-  assert.match(ui, /Paste the French or English text of a Centris listing or an ad\. Only recognized fields are filled in\./);
+  assert.match(ui, /Collez le lien de l'annonce/);
+  assert.match(ui, /id="btn-analyser"/);
+  assert.match(ui, /Affiner moi-même \(facultatif\)/);
+  assert.match(ui, /Recevez l'analyse complète de cet immeuble/);
+  assert.match(ui, /vendremonplex – investisseur/);
+  assert.match(ui, /vendremonplex – vendeur/);
+  assert.match(ui, /Propriétaire qui pense vendre/);
+  assert.match(ui, /Investisseur ou acheteur/);
+  assert.match(ui, /id="btn-changer"/);
+  assert.match(ui, /Collez la section Addenda/);
+  assert.match(css, /\[data-mode="vendeur"\] \.tiroir-fiche/);
+  assert.match(css, /\.calculateur\.montre-precision \.disposition/);
+  assert.doesNotMatch(ui, /Coller une fiche/);
   assert.doesNotMatch(html, marquesAnnonce());
   assert.doesNotMatch(ui, marquesAnnonce());
   assert.doesNotMatch(css, marquesAnnonce());
