@@ -544,7 +544,7 @@ export const CHAMPS = [
     ch(`c${j}Portes`, "Comparables", "entier", "portes", false, 0, 500, `Comparable ${j} : portes`, "Nécessaire pour le prix par porte.", { defaut: 0 }),
     ch(`c${j}Rbp`, "Comparables", "montant", "$/an", false, 0, 100000000, `Comparable ${j} : RBP ($/an)`, "Nécessaire pour le MRB.", { defaut: 0 }),
     ch(`c${j}Rne`, "Comparables", "montant", "$/an", false, 0, 100000000, `Comparable ${j} : RNE ($/an, si connu)`, "Nécessaire pour le MRN et le TGA implicite; doit être normalisé comme celui du sujet.", { defaut: 0 }),
-    ch(`c${j}Adj`, "Comparables", "pourcentage", "% (peut être négatif)", false, -50, 50, `Comparable ${j} : ajustement total (%)`, "Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable meilleur que le sujet reçoit un ajustement négatif.", { defaut: 0 }),
+    ch(`c${j}Adj`, "Comparables", "pourcentage", "% (peut être négatif)", false, -50, 50, `Comparable ${j} : ajustement total (%)`, "Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable qui se situe au-dessus du sujet reçoit un ajustement négatif.", { defaut: 0 }),
   ]),
   ch("srcMrb", "MRB", "choix", null, true, null, null, "MRB : source", "« Des comparables » ou « Saisie manuelle ».", { defaut: "comps", options: [{ valeur: "comps", etiquette: "Des comparables" }, { valeur: "manuel", etiquette: "Saisie manuelle" }], statut: null }),
   ch("mrbB", "MRB", "nombre", "×", false, 0, 100, "MRB bas (×)", "Visible si saisie manuelle. Aucune valeur par défaut (aucune source publique fiable).", { afficheSi: "srcMrb = manuel" }),

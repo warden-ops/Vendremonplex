@@ -83,35 +83,35 @@
 | `c1Portes` | Comparable 1 : portes | entier | portes | non | 0 | 500 | 0 | — | oui | Nécessaire pour le prix par porte. |
 | `c1Rbp` | Comparable 1 : RBP ($/an) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRB. |
 | `c1Rne` | Comparable 1 : RNE ($/an, si connu) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRN et le TGA implicite; doit être normalisé comme celui du sujet. |
-| `c1Adj` | Comparable 1 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable meilleur que le sujet reçoit un ajustement négatif. |
+| `c1Adj` | Comparable 1 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable qui se situe au-dessus du sujet reçoit un ajustement négatif. |
 | `c2Nom` | Comparable 2 : désignation | texte | — | non | — | — | — | — | non | Texte libre. NE PAS ENVOYER au backend (peut contenir une adresse). Longueur max. 80. |
 | `c2Date` | Comparable 2 : date de vente | texte | — | non | — | — | — | — | non | Texte libre (aaaa-mm recommandé). Non envoyé par défaut (décision P-O). Longueur max. 20. |
 | `c2Prix` | Comparable 2 : prix vendu ($) | montant | $ | non | 0 | 100000000 | 0 | — | oui | Prix vendu (pas le prix demandé), vente récente vérifiée. 0 = comparable ignoré. |
 | `c2Portes` | Comparable 2 : portes | entier | portes | non | 0 | 500 | 0 | — | oui | Nécessaire pour le prix par porte. |
 | `c2Rbp` | Comparable 2 : RBP ($/an) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRB. |
 | `c2Rne` | Comparable 2 : RNE ($/an, si connu) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRN et le TGA implicite; doit être normalisé comme celui du sujet. |
-| `c2Adj` | Comparable 2 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable meilleur que le sujet reçoit un ajustement négatif. |
+| `c2Adj` | Comparable 2 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable qui se situe au-dessus du sujet reçoit un ajustement négatif. |
 | `c3Nom` | Comparable 3 : désignation | texte | — | non | — | — | — | — | non | Texte libre. NE PAS ENVOYER au backend (peut contenir une adresse). Longueur max. 80. |
 | `c3Date` | Comparable 3 : date de vente | texte | — | non | — | — | — | — | non | Texte libre (aaaa-mm recommandé). Non envoyé par défaut (décision P-O). Longueur max. 20. |
 | `c3Prix` | Comparable 3 : prix vendu ($) | montant | $ | non | 0 | 100000000 | 0 | — | oui | Prix vendu (pas le prix demandé), vente récente vérifiée. 0 = comparable ignoré. |
 | `c3Portes` | Comparable 3 : portes | entier | portes | non | 0 | 500 | 0 | — | oui | Nécessaire pour le prix par porte. |
 | `c3Rbp` | Comparable 3 : RBP ($/an) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRB. |
 | `c3Rne` | Comparable 3 : RNE ($/an, si connu) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRN et le TGA implicite; doit être normalisé comme celui du sujet. |
-| `c3Adj` | Comparable 3 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable meilleur que le sujet reçoit un ajustement négatif. |
+| `c3Adj` | Comparable 3 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable qui se situe au-dessus du sujet reçoit un ajustement négatif. |
 | `c4Nom` | Comparable 4 : désignation | texte | — | non | — | — | — | — | non | Texte libre. NE PAS ENVOYER au backend (peut contenir une adresse). Longueur max. 80. |
 | `c4Date` | Comparable 4 : date de vente | texte | — | non | — | — | — | — | non | Texte libre (aaaa-mm recommandé). Non envoyé par défaut (décision P-O). Longueur max. 20. |
 | `c4Prix` | Comparable 4 : prix vendu ($) | montant | $ | non | 0 | 100000000 | 0 | — | oui | Prix vendu (pas le prix demandé), vente récente vérifiée. 0 = comparable ignoré. |
 | `c4Portes` | Comparable 4 : portes | entier | portes | non | 0 | 500 | 0 | — | oui | Nécessaire pour le prix par porte. |
 | `c4Rbp` | Comparable 4 : RBP ($/an) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRB. |
 | `c4Rne` | Comparable 4 : RNE ($/an, si connu) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRN et le TGA implicite; doit être normalisé comme celui du sujet. |
-| `c4Adj` | Comparable 4 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable meilleur que le sujet reçoit un ajustement négatif. |
+| `c4Adj` | Comparable 4 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable qui se situe au-dessus du sujet reçoit un ajustement négatif. |
 | `c5Nom` | Comparable 5 : désignation | texte | — | non | — | — | — | — | non | Texte libre. NE PAS ENVOYER au backend (peut contenir une adresse). Longueur max. 80. |
 | `c5Date` | Comparable 5 : date de vente | texte | — | non | — | — | — | — | non | Texte libre (aaaa-mm recommandé). Non envoyé par défaut (décision P-O). Longueur max. 20. |
 | `c5Prix` | Comparable 5 : prix vendu ($) | montant | $ | non | 0 | 100000000 | 0 | — | oui | Prix vendu (pas le prix demandé), vente récente vérifiée. 0 = comparable ignoré. |
 | `c5Portes` | Comparable 5 : portes | entier | portes | non | 0 | 500 | 0 | — | oui | Nécessaire pour le prix par porte. |
 | `c5Rbp` | Comparable 5 : RBP ($/an) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRB. |
 | `c5Rne` | Comparable 5 : RNE ($/an, si connu) | montant | $/an | non | 0 | 100000000 | 0 | — | oui | Nécessaire pour le MRN et le TGA implicite; doit être normalisé comme celui du sujet. |
-| `c5Adj` | Comparable 5 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable meilleur que le sujet reçoit un ajustement négatif. |
+| `c5Adj` | Comparable 5 : ajustement total (%) | pourcentage | % (peut être négatif) | non | -50 | 50 | 0 | — | oui | Écart en % pour la date, l'emplacement, l'état, le stationnement et les baux par rapport au sujet; un comparable qui se situe au-dessus du sujet reçoit un ajustement négatif. |
 
 ## MRB
 

@@ -148,7 +148,7 @@ assert(R.scen[2].n === Math.floor((1.5 * 2000) / 85), "résiduel s3 : n = 35");
 assert(presque(R.dmiP, 8610.5, 1e-9), "résiduel : DMI = 8 610,50 $");
 assert(presque(R.portAn, 6000 + 600000 * 0.07, 1e-9), "résiduel : portage annuel = 48 000 $");
 assert(presque(R.port, 96000, 1e-9), "résiduel : portage = 96 000 $");
-assert(R.best.j === 2 && R.best.n === 37, "résiduel : meilleur usage = scénario 2 (4 étages)");
+assert(R.best.j === 2 && R.best.n === 37, "résiduel : usage retenu = scénario 2 (4 étages)");
 assert(presque(R.prixMax, R.best.res - R.port - R.dmiP, 1e-9), "résiduel : prix max = résiduel − portage − DMI");
 // Identités d'un scénario
 for (const s of R.scen) {
@@ -227,7 +227,7 @@ assert(refSh.lienPrefere && refSh.lienPrefere.url, "Sherbrooke : lien préféré
 assert(refSh.texteVerification.includes("Sherbrooke") && refSh.texteVerification.includes(refSh.lienPrefere.url), "texte UI Sherbrooke contient le lien de la grille ou de la carte");
 assert(refSh.avertissement === TEXTES_ZONAGE_V3.avertissement, "avertissement exposé tel quel");
 assert(TEXTES_ZONAGE_V3.statut === "À approuver par P-O", "statut du texte d'avertissement");
-assert(!/expert|meilleur/i.test(TEXTES_ZONAGE_V3.avertissement), "avertissement : pas de « expert » ni « meilleur »");
+assert(!/expert|meilleur/i.test(TEXTES_ZONAGE_V3.avertissement), "avertissement : termes interdits absents");
 
 const refMag = referencesZonage("magog");
 assert(refMag.municipalite === "Magog" && refMag.correspondance, "alias magog → Magog");

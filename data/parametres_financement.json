@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "titre": "Paramètres de financement — calculateur de plex, mode Investisseur",
+    "version": "spec-1.0",
+    "date_consultee": "2026-12-13",
+    "statut_document": "Spécification. À approuver par P-O.",
+    "regle": "Aucun chiffre inventé. Toute valeur Hypothèse, Déduit ou à confirmer est affichée comme telle."
+  },
+  "taxes_et_droits": {
+    "taxe_primes_assurance_qc": {
+      "taux_2026": {
+        "valeur": 9,
+        "unite": "%",
+        "source_url": "https://www.revenuquebec.ca/fr/entreprises/taxes/taxe-sur-les-primes-dassurance/",
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "note": "Taxe sur les primes d'assurance. Ni TPS ni TVQ ne s'appliquent à ces primes."
+      },
+      "taux_apres_2026_12_31": {
+        "valeur": 9.975,
+        "unite": "%",
+        "source_url": "https://www.revenuquebec.ca/fr/salle-de-presse/nouvelles-fiscales/details/2026-04-09/uniformisation-du-taux-de-la-taxe-sur-les-primes-dassurance-avec-celui-de-la-tvq/",
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "note": "Primes payées après le 31 décembre 2026."
+      },
+      "regle_choix": {
+        "valeur": "date de clôture <= 2026-12-31 : 9 %; sinon 9,975 %",
+        "unite": "règle",
+        "source_url": "https://www.revenuquebec.ca/fr/salle-de-presse/nouvelles-fiscales/details/2026-04-09/uniformisation-du-taux-de-la-taxe-sur-les-primes-dassurance-avec-celui-de-la-tvq/",
+        "date_consultee": "2026-12-13",
+        "statut": "Déduit",
+        "note": "Le texte vise la date de paiement de la prime. La prime est en général payée à la clôture."
+      }
+    },
+    "droits_mutation": {
+      "provincial_2026": {
+        "valeur": [[62900, 0.5], [315000, 1], [null, 1.5]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": "https://www.quebec.ca/gouvernement/gestion-municipale/finances-fiscalite-municipales/fiscalite/droits-mutations-immobilieres"
+      },
+      "provincial_2027": {
+        "valeur": [[64400, 0.5], [322600, 1], [null, 1.5]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": "https://www.quebec.ca/gouvernement/gestion-municipale/finances-fiscalite-municipales/fiscalite/droits-mutations-immobilieres",
+        "note": "Une municipalité peut fixer un taux supérieur, au plus 3 %, sur la tranche au-delà de 500 000 $."
+      },
+      "sherbrooke_2026": {
+        "valeur": [[62900, 0.5], [315000, 1], [500000, 1.5], [null, 3]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": "https://www.sherbrooke.ca/fr/services-a-la-population/taxes-et-evaluation/droits-de-mutation-immobiliere",
+        "note": "Facteur comparatif 2026 : 1,08."
+      },
+      "sherbrooke_2027": {
+        "valeur": [[64400, 0.5], [322600, 1], [500000, 1.5], [null, 3]],
+        "date_consultee": "2026-12-13",
+        "statut": "Hypothèse",
+        "source_url": "https://www.sherbrooke.ca/fr/services-a-la-population/taxes-et-evaluation/droits-de-mutation-immobiliere",
+        "note": "Seuils provinciaux 2027 confirmés. Maintien du 3 % au-delà de 500 000 $ en 2027 à confirmer auprès de la Ville."
+      },
+      "montreal_2026": {
+        "valeur": [[62900, 0.5], [315000, 1], [552300, 1.5], [1104700, 2], [2136500, 2.5], [3113000, 3.5], [null, 4]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": "https://montreal.ca/articles/comment-sont-calcules-les-droits-sur-les-mutations-immobilieres-9279",
+        "note": "Facteur comparatif 2026 : 1,00."
+      },
+      "montreal_2027": {
+        "valeur": [[64400, 0.5], [322600, 1], [552300, 1.5], [1104700, 2], [2136500, 2.5], [3113000, 3.5], [null, 4]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": "https://montreal.ca/articles/comment-sont-calcules-les-droits-sur-les-mutations-immobilieres-9279",
+        "note": "Facteur comparatif 2027 : 1,04."
+      },
+      "magog_2026": {
+        "valeur": [[62900, 0.5], [315000, 1], [500000, 1.5], [750000, 1.5], [1000000, 2.5], [null, 3]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": "https://www.ville.magog.qc.ca/wp-content/uploads/2023/04/2641-2017-O-Relatif-droit-mutation-transferts-excedant-500000-mars-2026.pdf",
+        "note": "Règlement 2641-2017 modifié par 3495-2025 : 1,5 % de 500 000 $ à 750 000 $, 2,5 % de 750 000 $ à 1 000 000 $, 3 % au-delà. Seuils sous 500 000 $ : barème provincial 2026."
+      },
+      "magog_2027": {
+        "valeur": [[64400, 0.5], [322600, 1], [500000, 1.5], [750000, 1.5], [1000000, 2.5], [null, 3]],
+        "date_consultee": "2026-12-13",
+        "statut": "Confirmé",
+        "source_url": [
+          "https://www.ville.magog.qc.ca/wp-content/uploads/2023/04/2641-2017-O-Relatif-droit-mutation-transferts-excedant-500000-mars-2026.pdf",
+          "https://www.quebec.ca/gouvernement/gestion-municipale/finances-fiscalite-municipales/fiscalite/droits-mutations-immobilieres"
+        ],
+        "note": "Taux au-delà de 500 000 $ confirmés par le règlement municipal. Seuils de 64 400 $ et 322 600 $ : indexation provinciale 2027 (Québec.ca). Pour 1 050 000 $ : 17 065 $."
+      }
+    }
+  },
+  "inoccupation": {
+    "sherbrooke_rmr_oct2026": {
+      "valeur": 2.5,
+      "unite": "%",
+      "date_consultee": "2026-12-13",
+      "statut": "Déduit",
+      "source_url": "https://www.cmhc-schl.gc.ca/professionals/housing-markets-data-and-research/housing-data/data-tables/rental-market/rental-market-report-data-tables",
+      "note": "Chiffre SCHL d'octobre 2026 rapporté le 10 décembre 2026. À revalider dans le tableau SCHL."
+    },
+    "sherbrooke_rmr_oct2025": {
+      "valeur": 2.7,
+      "unite": "%",
+      "date_consultee": "2026-12-13",
+      "statut": "Confirmé",
+      "source_url": "https://www.cmhc-schl.gc.ca/professionals/housing-markets-data-and-research/housing-data/data-tables/rental-market/rental-market-report-data-tables"
+    }
+  },
+  "reserve_remplacement": {
+    "par_logement": {
+      "valeur": 300,
+      "unite": "$/logement/an",
+      "date_consultee": "2026-12-13",
+      "statut": "Hypothèse",
+      "source_url": "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/multi-unit-insurance/mliselect",
+      "note": "Aucune norme officielle chiffrée. La SCHL qualifie la réserve de discrétionnaire."
+    }
+  },
+  "admissibilite_qualification": {
+    "taux_admissible_minimal": {
+      "valeur": "max(taux contractuel + 2 %, 5,25 %)",
+      "date_consultee": "2026-12-13",
+      "statut": "Confirmé",
+      "source_url": "https://www.osfi-bsif.gc.ca/fr/surveillance/institutions-financieres/banques/taux-admissible-minimal-pour-prets-hypothecaires-non-assures"
+    },
+    "plancher": { "valeur": 5.25, "unite": "%", "date_consultee": "2026-12-13", "statut": "Confirmé" },
+    "coussin": { "valeur": 2, "unite": "points de %", "date_consultee": "2026-12-13", "statut": "Confirmé" }
+  },
+  "programmes_1_4_logements": {
+    "SCHL": {
+      "grille_proprio": { "statut": "Confirmé", "date_consultee": "2026-12-13", "source_url": "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/mortgage-loan-insurance-homeownership-programs/premium-information-for-homeowner-and-small-rental-loans" },
+      "income_property_non_occupe_2_4": { "statut": "Confirmé", "valeur": 80, "date_consultee": "2026-12-13", "source_url": "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/mortgage-loan-insurance-homeownership-programs/income-property" }
+    },
+    "Sagen": {
+      "achat_proprio": { "statut": "à confirmer avec le prêteur", "date_consultee": "2026-12-13", "source_url": "https://www.sagen.ca/products/", "note": "Seuil 3-4 logements non vu sur la page consultée." },
+      "investment_property_2_4": { "statut": "Confirmé", "valeur": 80, "date_consultee": "2026-12-13", "source_url": "https://www.sagen.ca/products-and-services/investment-property/" },
+      "grille_proprio": { "statut": "Déduit", "date_consultee": "2026-12-13", "source_url": "https://www.sagen.ca/tools-and-resources/premium-rates-chart/" }
+    },
+    "Garantie_Canada": {
+      "achat_proprio_1_2": { "statut": "Confirmé", "valeur": 95, "date_consultee": "2026-12-13", "source_url": "https://www.canadaguaranty.ca/products-at-a-glance/" },
+      "rental_advantage_2_4": { "statut": "Confirmé", "valeur": 80, "date_consultee": "2026-12-13", "source_url": "https://www.canadaguaranty.ca/rental-advantage/" }
+    }
+  },
+  "programmes_5_logements_plus": {
+    "frais_demande_schl": {
+      "valeur": { "par_logement_100_premiers": 150, "par_logement_suivants": 100, "maximum_par_pret": 50000 },
+      "date_consultee": "2026-12-13",
+      "statut": "Confirmé",
+      "source_url": "https://assets.cmhc-schl.gc.ca/sf/project/cmhc/pdfs/content/en/fees-and-premiums.pdf",
+      "note": "Finançables. Exclus de la mise de fonds totale lorsqu'ils sont financés."
+    },
+    "SCHL_standard_locatif": {
+      "ratio_pret_valeur_max": { "valeur": 85, "statut": "Confirmé", "date_consultee": "2026-12-13", "source_url": "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/multi-unit-insurance/standard-rental-housing" },
+      "rcd_min": { "statut": "Confirmé", "date_consultee": "2026-12-13" }
+    },
+    "SCHL_APH_Select": {
+      "existant_50_pts": { "statut": "Confirmé", "date_consultee": "2026-12-13", "source_url": "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/multi-unit-insurance/mliselect" },
+      "existant_70_pts": { "statut": "Confirmé", "date_consultee": "2026-12-13" },
+      "existant_100_pts": { "statut": "Confirmé", "date_consultee": "2026-12-13" }
+    },
+    "assureurs_prives_5_plus": {
+      "valeur": "Aucune offre trouvée",
+      "statut": "Déduit",
+      "date_consultee": "2026-12-13",
+      "source_url": "https://www.sagen.ca/products/"
+    },
+    "conventionnel": {
+      "ratio_pret_valeur": { "valeur": 75, "statut": "à confirmer avec le prêteur", "date_consultee": "2026-12-13", "source_url": null, "note": "Pratique de marché, aucune source officielle." },
+      "rcd_min": { "valeur": "1,20 à 1,25", "statut": "à confirmer avec le prêteur", "date_consultee": "2026-12-13", "source_url": null },
+      "amortissement": { "valeur": 25, "statut": "à confirmer avec le prêteur", "date_consultee": "2026-12-13", "source_url": null }
+    }
+  }
+}

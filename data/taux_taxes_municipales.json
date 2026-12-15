@@ -1,0 +1,14 @@
+{
+  "note": "Taxe foncière générale seulement. L'eau et l'égout sont en sus et ne sont pas inclus.",
+  "municipalites": {
+    "sherbrooke": {
+      "annee": 2026,
+      "nom": "Sherbrooke",
+      "eauEgout": "en sus, non inclus",
+      "tranches": [
+        {"logementsMin": 2, "logementsMax": 5, "tauxPar100": 0.7548},
+        {"logementsMin": 6, "logementsMax": 20, "tauxPar100": 0.84}
+      ]
+    }
+  }
+}

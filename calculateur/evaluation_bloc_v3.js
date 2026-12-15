@@ -95,7 +95,7 @@ export const PARAMETERS_V3 = {
   horizonAns: leaf(10, "Hypothèse", SRC_REND + " (champ horizon, DEF)", "2026-11-23", "Valeur par défaut de la Page rendement. À remplacer par une saisie."),
   croissLoyersPct: leaf(3.1, "Sourcé, utilisé comme hypothèse", SRC_REND + " ; taux de base TAL 2026 (tel que présenté dans la Page)", "2026-11-23", "3,1 % dans DEF (croissLoyers). Ce n'est pas une prévision pour l'immeuble saisi."),
   croissMarchePct: leaf(3.1, "Hypothèse", SRC_REND + " (champ croissMarche, DEF)", "2026-11-23", null),
-  rotationPct: leaf(10, "Hypothèse", SRC_REND + " (champ rotation, DEF)", "2026-11-23", "Taux de rotation annuel utilisé pour rattraper le loyer de marché après optimisation. Sans effet en situation actuelle."),
+  rotationPct: leaf(10, "Hypothèse", SRC_REND + " (champ rotation, DEF)", "2026-11-23", "Taux de rotation annuel utilisé pour rapprocher le loyer du loyer visé au marché. Sans effet en situation actuelle."),
   actuPct: leaf(10, "Hypothèse", SRC_REND + " (champ actu, DEF)", "2026-11-23", "Taux d'actualisation k de la VAN."),
   fraisVentePct: leaf(5, "Hypothèse", SRC_REND + " (champ fraisVente, DEF)", "2026-11-23", null),
   ecartSortiePb: leaf(0, "Hypothèse", SRC_REND + " (champ ecartSortie, DEF)", "2026-11-23", "Écart en points de base ajouté au TGA d'entrée pour le TGA de sortie."),
@@ -175,7 +175,7 @@ export const EXEMPLE_FICTIF_RESIDUEL = {
 export const TEXTES_ZONAGE_V3 = {
   statut: "À approuver par P-O",
   avertissement: "Les renseignements sur le zonage fournis ici le sont à titre de référence seulement. Ils peuvent avoir changé. Le règlement officiel de la municipalité a préséance. Vérifiez les normes applicables auprès du service d'urbanisme de la municipalité concernée avant toute décision.\n\nCes renseignements ne constituent pas une promesse de potentiel de développement, ni une assurance qu'une modification au zonage sera accordée, ni un avis juridique ou un avis d'urbanisme. Ils ne remplacent pas la consultation du règlement en vigueur ni une demande officielle auprès de la municipalité.\n\nPrésenté par l'Équipe Chiasson De Francesco, RE/MAX D'ABORD.",
-  noteOaciq: "Texte rédigé pour être conforme aux règles de l'OACIQ : aucun emploi des mots « expert » ou « meilleur », aucune urgence artificielle.",
+  noteOaciq: "Texte rédigé pour être conforme aux règles de l'OACIQ : aucun superlatif, aucune urgence artificielle.",
   verificationGenerique: "Vérifiez les normes applicables auprès du service d'urbanisme de la municipalité concernée avant toute décision. Le règlement officiel de la municipalité a préséance.",
 };
 
@@ -280,7 +280,7 @@ export function entreesRendementParDefaut(type = "multi", villeId = "sherbrooke"
 
 /**
  * Indicateurs de rendement — situation actuelle, vue prudente, dépenses détaillées
- * (Page rendement, canvas 4f2296d9-...). Pas d'optimisation (après = faux).
+ * (Page rendement, canvas 4f2296d9-...). Pas de rapprochement des loyers (après = faux).
  * Si le prix d'analyse est absent : on reprend la valeur centrale de evaluer() (v1) et on le signale.
  */
 export function evaluerRendement(entrees = {}) {
@@ -455,7 +455,7 @@ function scenariosResiduel(entrees) {
 }
 
 /**
- * Valeur résiduelle du terrain / meilleur usage (Page terrain, canvas ea70c286-...).
+ * Valeur résiduelle du terrain / usage retenu (Page terrain, canvas ea70c286-...).
  * Paramètres de zonage : champs saisis (grille, COS, emprise, étages). Aucun défaut inventé
  * au-delà de l'exemple fictif clairement identifié (EXEMPLE_FICTIF_RESIDUEL).
  */

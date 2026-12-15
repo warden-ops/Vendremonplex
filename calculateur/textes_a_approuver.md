@@ -70,9 +70,9 @@
 
 ### c1. Interdits dans tous les textes de l'outil (titres, boutons, courriels de suivi, méta-descriptions, balises) — À approuver par P-O
 
-- **Aucune promesse** : pas de « vous obtiendrez », « garanti », « vendez plus cher », « maximisez votre prix ».
+- **Aucune promesse** : pas de « vous obtiendrez », « résultat assuré », « vendez plus cher », « augmentez votre prix ».
 - **Aucun chiffre de résultat promis** : pas de « vendu à X % au-dessus », « X $ de plus », ni exemple chiffré présenté comme un résultat attendu. Le seul chiffre affiché est la fourchette calculée à partir des données de la personne.
-- **Pas de « expert »**, pas de « meilleur », « numéro un », « le plus précis », « #1 », ni superlatif ou comparaison avec d'autres courtiers.
+- **Pas de superlatif**, pas de « numéro un », « le plus précis », « #1 », ni comparaison avec d'autres courtiers.
 - **Aucune urgence ni pression** : pas de « maintenant », « dernière chance », « le marché change vite », compte à rebours.
 - **Pas de terme qui laisse croire à une évaluation agréée ou à un avis de valeur** : éviter « évaluation » seul dans les titres; préférer « estimation indicative » (le nom de la Page, « Évaluation de bloc », est un nom de travail à réviser).
 - **Pas de garantie de précision** : l'outil dépend entièrement des données saisies; le dire.
@@ -90,7 +90,7 @@
 
 *(Pas d'urgence, pas de promesse. « Sans obligation » : à faire valider par l'agence.)*
 
-### c4. Titres et balises proposés (à réviser, sans « expert » ni superlatif) — À approuver par P-O
+### c4. Titres et balises proposés (à réviser, sans superlatif) — À approuver par P-O
 
 - Titre de page : « Estimation indicative de la valeur d'un plex ou d'un immeuble à revenus »
 - Méta-description : « Obtenez une fourchette indicative selon vos loyers, vos dépenses et des ventes comparables que vous saisissez. Estimation indicative, pas une évaluation agréée. » *(« Obtenez » : acceptable? à valider; sinon « Calculez ».)*

@@ -263,6 +263,15 @@ export function entreesVides() {
     evalTerrain: 0,
     evalBat: 0,
     facteur: 0,
+    urlAnnonce: "",
+    noInscription: "",
+    quartier: "",
+    typeAnnonce: "",
+    echeanceBaux: "",
+    pointsVerifier: [],
+    champsAddenda: [],
+    venteGroupee: null,
+    depensesAVenir: false,
     croissLoyers: 2,
     croissDep: 2,
     appreciation: 2,
@@ -329,31 +338,38 @@ function exemple4plex() {
 function exemple6plex() {
   const e = entreesVides();
   Object.assign(e, {
-    nomAnalyse: "Exemple 6plex Estrie",
+    nomAnalyse: "Exemple fictif — 6 logements à Magog",
     municipalite: "Magog",
     ville: "magog",
     unites: [
-      { type: "4 ½", nombre: 4, actuel: 940, potentiel: 1050, occupe: false },
-      { type: "5 ½", nombre: 2, actuel: 1217, potentiel: 1350, occupe: false },
+      { type: "4 ½", nombre: 4, actuel: 1011, potentiel: 1011, occupe: false },
+      { type: "5 ½", nombre: 2, actuel: 1376, potentiel: 1376, occupe: false },
     ],
-    anneePassage: 2,
-    inoc: 3.8,
-    taxesMun: 9800,
-    taxesScol: 1100,
-    assur: 4600,
-    energie: 2400,
-    entretien: 4200,
-    reserve: 2400,
-    gestion: 5,
-    normaliser: true,
+    anneePassage: 3,
+    inoc: 2.5,
+    taxesMun: 10812,
+    taxesScol: 810,
+    assur: 3300,
+    energie: 2000,
+    entretien: 3660,
+    reserve: 1800,
+    autres: 1290,
+    gestion: 4.25,
+    normaliser: false,
     ratioNorme: 35,
     prix: 1050000,
-    renovations: 40000,
-    renovationsFinancees: true,
-    arv: 1180000,
-    misePct: 25,
-    taux: 5.34,
-    amort: 25,
+    renovations: 0,
+    renovationsFinancees: false,
+    arv: 0,
+    misePct: 15,
+    taux: 4.54,
+    tauxAssure: 4.54,
+    tauxConventionnel: 5.34,
+    amort: 40,
+    dateCloture: "2027-06-01",
+    fraisDemandeFinances: false,
+    plusValue: "2",
+    programmeV4: "schl-standard",
     solde: 0,
     prixAchat: 0,
     tga: 5.25,
@@ -369,8 +385,8 @@ function exemple6plex() {
     mrnH: 19,
     evalTerrain: 180000,
     evalBat: 620000,
-    croissLoyers: 2,
-    croissDep: 2,
+    croissLoyers: 3.1,
+    croissDep: 3,
     appreciation: 2,
     refiLtv: 75,
     horizon: 5,
@@ -380,7 +396,7 @@ function exemple6plex() {
 
 export const EXEMPLES = {
   "4plex-sherbrooke": { id: "4plex-sherbrooke", etiquette: "Exemple 4plex Sherbrooke", construire: exemple4plex },
-  "6plex-estrie": { id: "6plex-estrie", etiquette: "Exemple 6plex Estrie", construire: exemple6plex },
+  "6plex-estrie": { id: "6plex-estrie", etiquette: "Exemple fictif, 6 logements à Magog", construire: exemple6plex },
 };
 
 export function exempleParId(id) {
@@ -420,6 +436,15 @@ function normaliserEntrees(brut) {
   e.refiLtv = clamp(e.refiLtv, 0, 95);
   e.amort = clamp(e.amort, 1, 50);
   e.taux = clamp(e.taux, 0, 25);
+  e.urlAnnonce = String(e.urlAnnonce || "").slice(0, 400);
+  e.noInscription = String(e.noInscription || "").replace(/\D/g, "").slice(0, 12);
+  e.quartier = String(e.quartier || "").slice(0, 80);
+  e.typeAnnonce = String(e.typeAnnonce || "").slice(0, 40);
+  e.echeanceBaux = /^\d{4}-\d{2}-\d{2}$/.test(String(e.echeanceBaux || "")) ? e.echeanceBaux : "";
+  e.pointsVerifier = Array.isArray(e.pointsVerifier) ? e.pointsVerifier.map((x) => String(x).slice(0, 240)).slice(0, 16) : [];
+  e.champsAddenda = Array.isArray(e.champsAddenda) ? e.champsAddenda.map((x) => String(x).slice(0, 40)).slice(0, 24) : [];
+  e.venteGroupee = e.venteGroupee && typeof e.venteGroupee === "object" ? e.venteGroupee : null;
+  e.depensesAVenir = Boolean(e.depensesAVenir);
   return e;
 }
 
@@ -898,7 +923,7 @@ export function calculerDeal(brut) {
   };
 }
 
-// ───────────────────────────── Fiche Centris / PMML / DuProprio ─────────────────────────────
+// ───────────────────────────── Fiche immobilière (français ou anglais) ─────────────────────────────
 
 function normNom(s) {
   return String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -974,8 +999,18 @@ function premierMontant(re, texte) {
   return montantTexte(m[1]);
 }
 
+function surtoutUnLien(texte) {
+  const mots = String(texte || "").trim().split(/\s+/).filter(Boolean);
+  if (!mots.length || mots.length > 3) return false;
+  const urls = mots.filter((mot) => /^https?:\/\//i.test(mot) || /^www\./i.test(mot));
+  if (!urls.length) return false;
+  const reste = mots.filter((mot) => !urls.includes(mot)).join(" ");
+  return reste.length < 24;
+}
+
 export function parseListing(texte) {
   const brut = String(texte || "");
+  const lien = surtoutUnLien(brut);
   const t = brut.replace(/\u00a0/g, " ");
   const champs = {};
   const detectes = [];
@@ -1070,7 +1105,7 @@ export function parseListing(texte) {
     .map((d) => `${d.etiquette} : ${typeof d.valeur === "number" ? new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 0 }).format(d.valeur) : d.valeur}`)
     .join(" · ");
 
-  return { champs, detectes, resume, vide: detectes.length === 0 };
+  return { champs, detectes, resume, lien, vide: detectes.length === 0 };
 }
 
 export function appliquerFiche(etat, fiche) {
@@ -1098,6 +1133,291 @@ export function appliquerFiche(etat, fiche) {
     e.unites = [{ type: "Logement", nombre: c.nbUnites, actuel: 0, potentiel: 0, occupe: false }];
   }
   e.nomAnalyse = e.nomAnalyse || "Fiche collée";
+  return normaliserEntrees(e);
+}
+
+export function getListingData() {
+  return null;
+}
+
+export function modeDepuisUrl(search) {
+  const brut = String(search || "").replace(/^\?/, "");
+  const mode = new URLSearchParams(brut).get("mode");
+  return mode === "vendeur" || mode === "investisseur" ? mode : "";
+}
+
+export function estimationVendeurRapide({ ville, nb, revenuAnnuel, taxesMun } = {}) {
+  const manques = [];
+  const villeParam = PARAMETERS.villes[ville];
+  const inoc = villeParam && Number.isFinite(villeParam.inoc?.value) ? villeParam.inoc.value : null;
+  const brut = Number(revenuAnnuel) > 0 ? Number(revenuAnnuel) : null;
+  const taxes = Number(taxesMun) > 0 ? Number(taxesMun) : null;
+  const logements = Number(nb) > 0 ? Math.round(Number(nb)) : null;
+  if (!villeParam) manques.push("Aucun taux d'inoccupation n'est enregistré pour cette ville.");
+  if (!taxes) manques.push("Les taxes municipales ne sont pas saisies.");
+  manques.push("Les assurances, l'énergie, l'entretien et la gestion ne sont pas saisis. Aucune de ces dépenses n'est ajoutée.");
+  manques.push("Aucun TGA de marché, aucun prix par logement, aucun MRB et aucun MRN ne sont enregistrés pour cette ville. La fourchette de valeur en dollars n'est pas calculée.");
+  const apresInoc = brut != null && inoc != null ? brut * (1 - inoc / 100) : null;
+  const apresTaxes = apresInoc != null && taxes != null ? apresInoc - taxes : null;
+  return {
+    libelle: "Estimation indicative",
+    avertissement: "Ce n'est pas un avis de valeur marchande ni une évaluation agréée.",
+    logements,
+    revenuAnnuel: brut,
+    inoc,
+    apresInoc,
+    taxes,
+    apresTaxes,
+    fourchette: null,
+    manques,
+  };
+}
+
+const TYPES_LIEN = [
+  [/sextuplex|6\s*[- ]?plex/i, "Sextuplex", 6],
+  [/quintuplex|5\s*[- ]?plex/i, "Quintuplex", 5],
+  [/quadruplex|4\s*[- ]?plex/i, "Quadruplex", 4],
+  [/triplex|3\s*[- ]?plex/i, "Triplex", 3],
+  [/duplex|2\s*[- ]?plex/i, "Duplex", 2],
+  [/immeuble[- ][aà][- ]revenus|revenue[- ]property|multiplex/i, "Immeuble à revenus", null],
+];
+
+function titreLieu(slug) {
+  return String(slug || "").split("-").filter(Boolean).map((mot) => mot.charAt(0).toUpperCase() + mot.slice(1)).join(" ");
+}
+
+export function lireLienAnnonce(texte) {
+  const brut = String(texte || "").trim();
+  const trouve = brut.match(/https?:\/\/\S+/i);
+  if (!trouve) return { ok: false, raison: "lien" };
+  const url = trouve[0].replace(/[),.;]+$/, "");
+  let chemin = url;
+  try { chemin = decodeURIComponent(new URL(url).pathname); } catch { chemin = url; }
+  const noInscription = (chemin.match(/\/(\d{5,12})\/?$/) || [])[1] || "";
+  const slug = chemin.split("/").filter(Boolean).find((part) => part.includes("~")) || "";
+  const morceaux = slug.split("~");
+  let typeAnnonce = "";
+  let nb = null;
+  const sourceType = `${morceaux[0] || ""} ${slug}`;
+  for (const [re, nom, n] of TYPES_LIEN) {
+    if (re.test(sourceType)) { typeAnnonce = nom; nb = n; break; }
+  }
+  const lieu = (morceaux[2] || "").split("/")[0].toLowerCase();
+  let villeId = "";
+  let villeNom = "";
+  let reste = lieu;
+  const alias = ALIAS_VILLES.map(([a, id, nom]) => [normNom(a).replace(/\s+/g, "-"), id, nom]).sort((a, b) => b[0].length - a[0].length);
+  for (const [a, id, nom] of alias) {
+    if (lieu === a || lieu.startsWith(`${a}-`)) {
+      villeId = id;
+      villeNom = nom;
+      reste = lieu.slice(a.length).replace(/^-/, "");
+      break;
+    }
+  }
+  return {
+    ok: Boolean(typeAnnonce || villeId || noInscription),
+    url,
+    noInscription,
+    typeAnnonce,
+    nb,
+    villeId,
+    villeNom,
+    quartier: titreLieu(reste),
+    donnees: getListingData(noInscription),
+  };
+}
+
+export function analyseIndicativeLien(lien) {
+  const faits = [];
+  const references = [];
+  const absents = [];
+  if (lien.typeAnnonce) faits.push({ libelle: "Type", valeur: lien.typeAnnonce });
+  if (lien.nb) faits.push({ libelle: "Logements", valeur: String(lien.nb) });
+  if (lien.villeNom) faits.push({ libelle: "Ville", valeur: lien.villeNom });
+  if (lien.quartier) faits.push({ libelle: "Quartier", valeur: lien.quartier });
+  if (lien.noInscription) faits.push({ libelle: "Numéro d'inscription", valeur: lien.noInscription });
+  const ville = lien.villeId ? PARAMETERS.villes[lien.villeId] : null;
+  if (ville && Array.isArray(ville.loyers?.value)) {
+    const tailles = PARAMETERS.tailles || [];
+    const detail = ville.loyers.value.map((montant, i) => `${tailles[i] || `taille ${i + 1}`} ${Math.round(montant)} $`).join(", ");
+    references.push({
+      libelle: "Loyers moyens de la ville",
+      valeur: detail,
+      note: "Référence de la ville déjà dans l'outil. Ce ne sont pas les loyers de cet immeuble.",
+    });
+  } else {
+    absents.push("Aucun loyer de référence n'est enregistré pour cette ville. Aucun loyer n'est affiché.");
+  }
+  if (ville && ville.inoc && Number.isFinite(ville.inoc.value)) {
+    references.push({
+      libelle: "Inoccupation de la ville",
+      valeur: `${String(ville.inoc.value).replace(".", ",")} %`,
+      note: "Taux de la ville déjà dans l'outil. Ce n'est pas le taux de cet immeuble.",
+    });
+  } else {
+    absents.push("Aucun taux d'inoccupation n'est enregistré pour cette ville.");
+  }
+  if (lien.quartier) absents.push(`Aucun loyer ni prix n'est enregistré pour le quartier ${lien.quartier}.`);
+  absents.push("Le prix demandé n'est pas dans le lien.");
+  absents.push("Les loyers, les taxes et les dépenses de cet immeuble ne sont pas dans le lien.");
+  absents.push("Aucun TGA de marché n'est enregistré pour cette ville. Aucune valeur n'est calculée.");
+  if (lien.donnees == null) absents.push("Aucune source de données d'annonce n'est branchée pour ce numéro. Rien n'est téléchargé.");
+  return { libelle: "Estimation indicative, à préciser", faits, references, absents };
+}
+
+const MOIS_FR = { janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12 };
+const MOIS_EN = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+
+function typeDemie(n) {
+  return `${n} ½`;
+}
+
+function montantAddenda(brut) {
+  return montantTexte(String(brut || "").replace(/\s/g, ""));
+}
+
+export function parseAddenda(texte) {
+  const original = String(texte || "").replace(/\r/g, "");
+  const coupe = /(?:\.{3}|…)\s*$/.test(original.trim());
+  const propre = original.replace(/^\s*(voir\s+plus|voir\s+moins|see\s+more|see\s+less)\s*$/gim, "");
+  const points = [];
+  const loyers = [];
+  const vus = new Set();
+  const ajouterLoyer = (repere, type, montant, extra) => {
+    const cle = `${repere || type}|${montant ?? ""}|${loyers.length}`;
+    if (vus.has(`${repere}|${type}|${montant}`)) return;
+    vus.add(`${repere}|${type}|${montant}`);
+    loyers.push({ repere: repere || "", type, montant, vacant: Boolean(extra?.vacant), occupeProprietaire: Boolean(extra?.occupeProprietaire) });
+    void cle;
+  };
+  const reListe = /#?\s*(\d{2,6})\s*:\s*(\d)\s*(?:1\s*\/\s*2|½)\s+(lou[ée]e?|vacant|libre|occup[ée] par le propri[ée]taire)?\s*([\d][\d \u00a0]*(?:[,.]\d{1,2})?)?\s*\$?(?:\s*(?:\/|\s+par\s+)\s*mois)?/gi;
+  let m;
+  while ((m = reListe.exec(propre))) {
+    const etatMot = (m[3] || "").toLowerCase();
+    const montant = m[4] ? montantAddenda(m[4]) : null;
+    ajouterLoyer(m[1], typeDemie(m[2]), montant, {
+      vacant: /vacant|libre/.test(etatMot),
+      occupeProprietaire: /propri/.test(etatMot),
+    });
+  }
+  const reEn = /unit\s*(\d{1,2})\s*(?:\((\d)\s*(?:1\s*\/\s*2|½)\))?.{0,40}?(?:rented\s+at|rent)\s+\$?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:per|\/)\s*month/gi;
+  while ((m = reEn.exec(propre))) {
+    ajouterLoyer(m[1], m[2] ? typeDemie(m[2]) : "Logement", montantAddenda(m[3].replace(/,/g, "")));
+  }
+  const rePhrase = /le\s+(\d)\s*(?:1\s*\/\s*2|½)\s+est\s+lou[ée]\s+([\d][\d \u00a0]*(?:[,.]\d{1,2})?)\s*\$?\s+par\s+mois/gi;
+  while ((m = rePhrase.exec(propre))) {
+    ajouterLoyer("", typeDemie(m[1]), montantAddenda(m[2]));
+  }
+  let echeance = "";
+  const frDate = propre.match(/jusqu'au\s+(\d{1,2})\s+([A-Za-zÀ-ÿ]+)\s+(\d{4})/i);
+  if (frDate) {
+    const mois = MOIS_FR[normNom(frDate[2])];
+    if (mois) echeance = `${frDate[3]}-${String(mois).padStart(2, "0")}-${String(frDate[1]).padStart(2, "0")}`;
+  }
+  const enDate = propre.match(/until\s+([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/i);
+  if (!echeance && enDate) {
+    const mois = MOIS_EN[enDate[1].toLowerCase()];
+    if (mois) echeance = `${enDate[3]}-${String(mois).padStart(2, "0")}-${String(enDate[2]).padStart(2, "0")}`;
+  }
+  let logementAcheteur = "";
+  const dispo = propre.match(/logement\s+#?\s*(\d{2,6})[^.]{0,80}disponible\s+pour\s+l'acheteur/i);
+  if (dispo) logementAcheteur = dispo[1];
+  const locatairesEnergie = /locataire[s]?\s+assum|each\s+tenant\s+pays|tenants?\s+pay/i.test(propre)
+    && /chauffage|heating|électricité|electricity|eau\s+chaude|hot\s+water/i.test(propre);
+  const chauffageInclus = /chauffage\s+inclus|heating\s+included|heat\s+included/i.test(propre) && !locatairesEnergie;
+  const internetInclus = /internet\s+inclus|internet\s+included/i.test(propre);
+  if (echeance) points.push(`Fins de baux : ${echeance}.`);
+  if (logementAcheteur) points.push(`Logement ${logementAcheteur} : possiblement libre pour l'acheteur dès l'acte de vente.`);
+  if (locatairesEnergie) points.push("Chauffage, électricité et eau chaude payés par les locataires. L'énergie à la charge du propriétaire n'est pas chiffrée.");
+  if (chauffageInclus) points.push("Chauffage inclus dans le loyer. Le montant n'est pas indiqué.");
+  if (internetInclus) points.push("Internet inclus dans les loyers : dépense du propriétaire, montant non indiqué (estimé).");
+  if (/laveuse|washer/i.test(propre) && /sécheuse|secheuse|dryer/i.test(propre)) points.push("Laveuse et sécheuse mentionnées dans les logements. Aucun montant indiqué.");
+  if (/r[ée]novations?\s+majeures|major\s+renovations/i.test(propre)) {
+    const an = (propre.match(/r[ée]novations?[\s\S]{0,90}?(\d{4})/i) || [])[1] || "";
+    points.push(`Rénovations${an ? ` ${an}` : ""} mentionnées. Consulter la déclaration du vendeur. Aucun montant indiqué.`);
+  }
+  if (/sans\s+garantie\s+de\s+fonctionnement|without\s+warranty\s+of\s+(?:working|operation)/i.test(propre)) points.push("Inclusions sans garantie de fonctionnement.");
+  if (/sans\s+garantie\s+l[ée]gale|without\s+legal\s+warranty/i.test(propre)) points.push("Vente sans garantie légale.");
+  if (/succession|estate\s+sale/i.test(propre)) points.push("Succession mentionnée.");
+  if (/reprise\s+de\s+financement|assumption\s+of\s+(?:the\s+)?mortgage/i.test(propre)) points.push("Reprise de financement mentionnée.");
+  for (const l of loyers) {
+    if (l.vacant) points.push(`Logement ${l.repere || l.type} : vacant, loyer non indiqué.`);
+    if (l.occupeProprietaire) points.push(`Logement ${l.repere || l.type} : occupé par le propriétaire.`);
+  }
+  const depensesAVenir = /d[ée]penses[\s\S]{0,50}ajout[ée]e?s?\s+sous\s+peu|expenses\s+will\s+be\s+added/i.test(propre);
+  let venteGroupee = null;
+  if (/vendus?\s+en\s+m[êe]me\s+temps|vendus?\s+ensemble|sold\s+together/i.test(propre)) {
+    const immeubles = [];
+    const reIm = /^\s*\d+\.\s+(.+)$/gm;
+    let im;
+    while ((im = reIm.exec(propre))) immeubles.push(im[1].trim());
+    venteGroupee = { immeubles };
+    points.push("Vente groupée : les immeubles listés doivent être vendus ensemble.");
+  }
+  let autresRev = 0;
+  const reAcc = /(stationnement|parking|buanderie|laundry|rangement|storage)\s*[:\-]?\s*\$?\s*([\d][\d \u00a0]*(?:[,.]\d{1,2})?)\s*\$?(?:\s*(\/\s*mois|par\s+mois|per\s+month))?/gi;
+  while ((m = reAcc.exec(propre))) {
+    const montant = montantAddenda(m[2]);
+    if (!(montant > 0) || montant >= 20000) continue;
+    autresRev += /mois|month/i.test(m[3] || "") ? montant * 12 : montant;
+  }
+  const dep = {};
+  const lireDep = (cle, re) => {
+    const trouve = propre.match(re);
+    if (!trouve) return;
+    const montant = montantAddenda(trouve[1]);
+    if (montant > 0) dep[cle] = montant;
+  };
+  lireDep("taxesMun", /taxes?\s+municipales?\s*[:\-]\s*\$?\s*([\d][\d \u00a0.,]*)/i);
+  lireDep("taxesScol", /taxes?\s+scolaires?\s*[:\-]\s*\$?\s*([\d][\d \u00a0.,]*)/i);
+  lireDep("assur", /assurances?\s*[:\-]\s*\$?\s*([\d][\d \u00a0.,]*)/i);
+  lireDep("energie", /[ée]nergie|chauffage\s*[:\-]\s*\$?\s*([\d][\d \u00a0.,]*)/i);
+  lireDep("entretien", /(?:d[ée]neigement|entretien|conciergerie)\s*[:\-]\s*\$?\s*([\d][\d \u00a0.,]*)/i);
+  const mensuel = loyers.reduce((s, l) => s + (Number(l.montant) || 0), 0);
+  return {
+    coupe,
+    messageCoupe: coupe ? "L'addenda semble coupé. Cliquez sur « Voir plus » sur l'annonce avant de copier." : "",
+    loyers: loyers.filter((l) => l.montant > 0 || l.vacant || l.occupeProprietaire),
+    mensuel,
+    annuel: Math.round(mensuel * 12 * 100) / 100,
+    echeance,
+    logementAcheteur,
+    locatairesEnergie,
+    chauffageInclus,
+    internetInclus,
+    depensesAVenir,
+    venteGroupee,
+    autresRev,
+    depenses: dep,
+    points,
+  };
+}
+
+export function appliquerAddenda(etat, parsed) {
+  const e = normaliserEntrees(etat);
+  if (!parsed || parsed.coupe) return e;
+  const badges = [];
+  const reconnus = (parsed.loyers || []).filter((l) => l.montant > 0);
+  if (reconnus.length) {
+    e.unites = reconnus.map((l) => ({
+      type: l.type || "Logement",
+      nombre: 1,
+      actuel: l.montant,
+      potentiel: 0,
+      occupe: Boolean(l.occupeProprietaire),
+    }));
+    badges.push("unites");
+  }
+  if (parsed.autresRev > 0) { e.autresRev = parsed.autresRev; badges.push("autresRev"); }
+  for (const [cle, montant] of Object.entries(parsed.depenses || {})) {
+    if (montant > 0) { e[cle] = montant; badges.push(cle); }
+  }
+  e.echeanceBaux = parsed.echeance || "";
+  e.pointsVerifier = parsed.points || [];
+  e.champsAddenda = badges;
+  e.venteGroupee = parsed.venteGroupee;
+  e.depensesAVenir = Boolean(parsed.depensesAVenir);
   return normaliserEntrees(e);
 }
 
@@ -1155,6 +1475,65 @@ export function lireUtm(search) {
   };
 }
 
+function montantCad(v) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(Math.round(Number(v)));
+}
+
+function ratioFois(v) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return `${new Intl.NumberFormat("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v))} ×`;
+}
+
+function pourcentRatio(v) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return new Intl.NumberFormat("fr-CA", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(Number(v));
+}
+
+function nombreFr(v, digits = 1) {
+  if (v == null || !Number.isFinite(Number(v))) return "n.d.";
+  return new Intl.NumberFormat("fr-CA", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(v));
+}
+
+function libelleLogements(unites, nb) {
+  const total = Number.isFinite(nb) ? nb : (unites || []).reduce((a, u) => a + (Number(u.nombre) || 0), 0);
+  const details = (unites || [])
+    .filter((u) => (Number(u.nombre) || 0) > 0)
+    .map((u) => `${u.nombre} × ${String(u.type || "logement").trim() || "logement"}`);
+  const mot = total > 1 ? "logements" : "logement";
+  return `${total} ${mot}${details.length ? ` (${details.join(", ")})` : ""}`;
+}
+
+export function formaterResumeAnalyse(analyse, mode) {
+  if (!analyse || !analyse.entrees) return "";
+  const e = analyse.entrees;
+  const k = analyse.kpis || {};
+  const fin = analyse.acquisition && analyse.acquisition.financement;
+  const modeLib = mode === "vendeur" ? "Vendeur" : "Investisseur";
+  const financement = fin
+    ? `${fin.nom}, prêt de ${montantCad(fin.lb)}, taux ${nombreFr(e.taux, 2)} %, amortissement ${nombreFr(fin.amort, 0)} ans, versement ${montantCad(fin.versementMensuel)} par mois`
+    : "non disponible";
+  return [
+    "Résumé d'analyse — vendremonplex.com",
+    "Équipe Chiasson De Francesco · RE/MAX D'ABORD",
+    "",
+    `Mode : ${modeLib}`,
+    `Logements : ${libelleLogements(e.unites, analyse.nb)}`,
+    `Prix : ${montantCad(e.prix)}`,
+    `Valeur estimée : ${montantCad(analyse.valeur && analyse.valeur.fourchette ? analyse.valeur.fourchette.central : null)}`,
+    `Revenus bruts : ${montantCad(analyse.an1Eco && analyse.an1Eco.rbp)}`,
+    `Dépenses : ${montantCad(analyse.an1Eco && analyse.an1Eco.dep)}`,
+    `RNE : ${montantCad(analyse.an1Eco && analyse.an1Eco.rne)}`,
+    `TGA : ${pourcentRatio(k.tga)}`,
+    `MRB : ${ratioFois(k.mrb)}`,
+    `MRN : ${ratioFois(k.mrn)}`,
+    `Scénario de financement : ${financement}`,
+    `Produit net : ${montantCad(analyse.vendeur && analyse.vendeur.produitNet)}`,
+    "",
+    "Estimation indicative produite dans le navigateur. Ce n'est pas un avis de valeur marchande ni une évaluation agréée.",
+  ].join("\n");
+}
+
 export function construireLeadCalculateur(saisie = {}, analyse, meta = {}) {
   const hp = String(saisie.hp || "");
   if (hp.trim()) return { ok: false, raison: "hp", erreurs: [], payload: null };
@@ -1165,7 +1544,7 @@ export function construireLeadCalculateur(saisie = {}, analyse, meta = {}) {
   const telephone = String(saisie.telephone || "").trim();
   const courriel = String(saisie.courriel || "").trim();
   if (!prenom) erreurs.push("Prénom requis.");
-  if (!nom) erreurs.push("Nom requis.");
+  if (!nom && !saisie.nomFacultatif) erreurs.push("Nom requis.");
   if (!telephone && !courriel) erreurs.push("Téléphone ou courriel requis.");
   if (telephone && !new RegExp(RE_TELEPHONE).test(telephone)) erreurs.push("Téléphone invalide.");
   if (courriel && !new RegExp(RE_COURRIEL).test(courriel)) erreurs.push("Courriel invalide.");
@@ -1177,10 +1556,11 @@ export function construireLeadCalculateur(saisie = {}, analyse, meta = {}) {
     consentementLoi25: true,
     hp: "",
     prenom,
-    nom,
+    nom: nom || null,
     telephone: telephone || null,
     courriel: courriel || null,
     pageOrigine: meta.pageOrigine || "https://vendremonplex.com/evaluation-bloc.html",
+    source: meta.source || null,
     horodatage: meta.horodatage || new Date().toISOString(),
     utm: meta.utm || lireUtm(""),
     sommaire: {
@@ -1196,6 +1576,11 @@ export function construireLeadCalculateur(saisie = {}, analyse, meta = {}) {
       liquidites: a.kpis.liquidites,
       valeurCentrale: a.valeur.fourchette.central,
       produitNetVendeur: a.vendeur.produitNet,
+      urlAnnonce: e.urlAnnonce || null,
+      noInscription: e.noInscription || null,
+      typeAnnonce: e.typeAnnonce || null,
+      villeNom: e.municipalite || null,
+      quartier: e.quartier || null,
     },
   };
   return { ok: true, raison: null, erreurs: [], payload };

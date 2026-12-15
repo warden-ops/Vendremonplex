@@ -11,7 +11,7 @@ La demande était d'appliquer les calculs du site d'analyse **plex-ai.io**.
 **Constat du 2026-11-23 (America/Toronto) : plex-ai.io n'était pas accessible.** Les formules de la v3 sont donc celles des **Pages Plex.io** déjà utilisées comme outils d'analyse internes :
 
 - rendement : canvas `4f2296d9-3c28-4635-93d3-7ef120a99ee8` (cash-on-cash, TRI, VAN, MIRR, multiple des capitaux, point mort, limites de zonage saisies — **situation actuelle, vue prudente, dépenses détaillées**);
-- terrain / valeur résiduelle et meilleur usage : canvas `ea70c286-dd54-4260-a0ce-fad8fa8ad3bc`;
+- terrain / valeur résiduelle et usage retenu : canvas `ea70c286-dd54-4260-a0ce-fad8fa8ad3bc`;
 - gain en capital : déjà présent dans `evaluer()` v1 (section vendeur). Le canvas `cec7299b-ff7d-45e2-ba89-202ee1e88e27` n'ajoute pas de formule manquante à porter pour ce périmètre.
 
 ### Ce qui a été vérifié (lecture seule, rien n'a été modifié)

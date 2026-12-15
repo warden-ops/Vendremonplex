@@ -2,7 +2,7 @@
 
 BROUILLON. Rien n'est publié tant que P-O n'a pas approuvé le libellé exact. Les textes v1 et v2 ne sont pas remplacés.
 
-Les textes ci-dessous concernent les références de zonage ajoutées en v3 (grilles, règlements, cartes). Ils sont rédigés en français du Québec, sans les mots « expert » ou « meilleur », sans urgence artificielle, et sans promesse de potentiel ni garantie de modification au zonage (règles de l'OACIQ).
+Les textes ci-dessous concernent les références de zonage ajoutées en v3 (grilles, règlements, cartes). Ils sont rédigés en français du Québec, sans superlatif, sans urgence artificielle, et sans promesse de potentiel ni assurance qu'une modification au zonage sera accordée (règles de l'OACIQ).
 
 La mention **RE/MAX D'ABORD** est à valider par l'agence avant tout usage public.
 
